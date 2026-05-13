@@ -1,0 +1,196 @@
+﻿@page "/Resultados/Vueltas"
+@rendermode InteractiveServer
+@inject proyectof1.Data.ApplicationDbContext _context
+
+<style>
+    .content-overlay-test {
+        position: relative;
+        z-index: 1;
+    }
+
+    .mud-table {
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(8px);
+        border-radius: 10px;
+        color: white;
+    }
+
+    .mud-th, .mud-td {
+        color: white !important;
+    }
+
+    .mud-tr:hover {
+        background: rgba(255, 0, 0, 0.3) !important;
+        transition: all 0.2s ease;
+    }
+</style>
+
+<div class="content-overlay-test">
+    <div class="card mt-4"></div>
+
+    <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-4 mt-2">📊 VUELTAS POR PILOTO</MudText>
+
+    <MudStack Row="true" AlignItems="@AlignItems.Center" Justify="@Justify.Center" Spacing="2">
+        <MudText Typo="Typo.h6">Seleccionar Vuelta:</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AnteriorVuelta" Disabled="@(_vueltaActual <= 1)">← Anterior</MudButton>
+        <MudText Typo="Typo.h6">Vuelta @_vueltaActual / @_totalVueltas</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SiguienteVuelta" Disabled="@(_vueltaActual >= _totalVueltas)">Siguiente →</MudButton>
+    </MudStack>
+
+    <MudTable class="mud-table"  Items="@VueltasActuales" Hover="true" Breakpoint="Breakpoint.Sm" Dense="true">
+        <HeaderContent>
+            <MudTh>Posición</MudTh>
+            <MudTh>Piloto</MudTh>
+            <MudTh>Sector 1</MudTh>
+            <MudTh>Sector 2</MudTh>
+            <MudTh>Sector 3</MudTh>
+            <MudTh>Tiempo Total</MudTh>
+        </HeaderContent>
+
+        <RowTemplate>
+            <MudTd DataLabel="Posición">@context.Posicion</MudTd>
+            <MudTd DataLabel="Piloto">@context.Piloto.Apellido</MudTd>
+
+            <MudTd DataLabel="Sector 1" Style="@GetSectorColor(context.Sector1, MejorSector1)">
+                @context.Sector1.ToString("0.000")
+            </MudTd>
+
+            <MudTd DataLabel="Sector 2" Style="@GetSectorColor(context.Sector2, MejorSector2)">
+                @context.Sector2.ToString("0.000")
+            </MudTd>
+
+            <MudTd DataLabel="Sector 3" Style="@GetSectorColor(context.Sector3, MejorSector3)">
+                @context.Sector3.ToString("0.000")
+            </MudTd>
+
+            <MudTd DataLabel="Tiempo Total" Style="@GetVueltaColor(context.TiempoTotal, MejorVuelta)">
+                @context.TiempoTotal.ToString("0.000")
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</div>
+
+@code {
+    private string _pilotoActual = "Piloto";
+    private int _vueltaActual = 1;
+    private int _totalVueltas = 0;
+    private bool _loading;
+
+    private List<VueltaViewModel> VueltasActuales = new();
+
+    private double MejorSector1;
+    private double MejorSector2;
+    private double MejorSector3;
+    private double MejorVuelta;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatos();
+    }
+
+    private async Task CargarDatos()
+    {
+        _loading = true;
+
+        // Trae la ronda actual
+        var ronda = await _context.Rondas
+            .OrderByDescending(r => r.Id)
+            .FirstOrDefaultAsync();
+
+        if (ronda == null)
+        {
+            _totalVueltas = 0;
+            _loading = false;
+            return;
+        }
+
+        _totalVueltas = ronda.CantVueltas;
+
+
+        // Trae las vueltas correspondientes a la ronda y a la vuelta actual
+        var vueltas = await _context.Vueltas
+          .Include(v => v.Id)
+          .Where(v => v.RondaId == _vueltaActual)
+          .ToListAsync();
+
+        if (!vueltas.Any())
+        {
+            VueltasActuales.Clear();
+            _loading = false;
+            return;
+        }
+
+        var piloto = await _context.Pilotos
+       .Include(v => v.Id)
+       .Where(v => v.Apellido == _pilotoActual)
+       .ToListAsync();
+
+        if (!vueltas.Any())
+        {
+            VueltasActuales.Clear();
+            _loading = false;
+            return;
+        }
+
+        // TODO: Actualizar en base a los nuevos modelos
+        // // Ordenar por tiempo total
+        // var vueltasOrdenadas = vueltas.OrderBy(v => v.TiempoTotal).ToList();
+
+        // // Calcular mejores sectores
+        // MejorSector1 = vueltasOrdenadas.Min(v => v.Sector1);
+        // MejorSector2 = vueltasOrdenadas.Min(v => v.Sector2);
+        // MejorSector3 = vueltasOrdenadas.Min(v => v.Sector3);
+        // MejorVuelta = vueltasOrdenadas.Min(v => v.TiempoTotal);
+
+        // int pos = 1;
+        // VueltasActuales = vueltasOrdenadas.Select(v => new VueltaViewModel
+        //     {
+        //         Posicion = pos++,
+        //         Piloto = piloto.FirstOrDefault(p => p.Id == v.Id)!,
+        //         Sector1 = v.Sector1,
+        //         Sector2 = v.Sector2,
+        //         Sector3 = v.Sector3,
+        //         TiempoTotal = v.TiempoTotal
+        //     }).ToList();
+
+        _loading = false;
+    }
+
+    private void SiguienteVuelta()
+    {
+        if (_vueltaActual < _totalVueltas)
+        {
+            _vueltaActual++;
+            _ = CargarDatos();
+        }
+    }
+
+    private void AnteriorVuelta()
+    {
+        if (_vueltaActual > 1)
+        {
+            _vueltaActual--;
+            _ = CargarDatos();
+        }
+    }
+
+    private string GetSectorColor(double tiempo, double mejorSector)
+    {
+        return tiempo == mejorSector ? "color: purple; font-weight: bold;" : "";
+    }
+
+    private string GetVueltaColor(double tiempo, double mejorVuelta)
+    {
+        return tiempo == mejorVuelta ? "color: purple; font-weight: bold;" : "";
+    }
+
+    public class VueltaViewModel
+    {
+        public int Posicion { get; set; }
+        public Piloto Piloto { get; set; } = null!;
+        public double Sector1 { get; set; }
+        public double Sector2 { get; set; }
+        public double Sector3 { get; set; }
+        public double TiempoTotal { get; set; }
+    }
+}

@@ -1,0 +1,201 @@
+﻿@implements IDisposable
+
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+@inject MudBlazor.IDialogService DialogService
+
+
+<style>
+
+    .profile-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 6px 10px;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: background 0.2s ease-in-out;
+    }
+
+        .profile-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+    .profile-avatar {
+        background: #ffffff20;
+        color: white;
+    }
+
+    .profile-info {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.1;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    .profile-email {
+        color: white;
+    }
+
+    /* TAGS */
+    .tag {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 6px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        width: fit-content;
+    }
+
+        .tag.free {
+            background: #ffffff15;
+            color: #00ff8f;
+            text-transform: uppercase;
+        }
+
+        .tag.vip {
+            background: #ffcc00;
+            color: black;
+            text-transform: uppercase;
+        }
+
+        .navmenu-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.navmenu-content {
+    flex-grow: 1; /* empuja el perfil hacia abajo */
+}
+
+.profile-container {
+    width: 100%;
+    padding: 20px;
+    margin-top: auto;
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(8px);
+        border-radius: 10px;
+        color: white;
+}
+
+</style>
+<MudNavMenu Class="navmenu-glass navmenu-wrapper">
+
+    <!-- CONTENIDO DE ARRIBA -->
+    <div class="navmenu-content">
+        <MudButton OnClick="OpenAuthDialog" StartIcon="@Icons.Material.Filled.Person" Variant="Variant.Text">
+            REGISTRATE /INICIAR SESION
+        </MudButton>
+
+        <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">INICIO</MudNavLink>
+        <MudNavLink Href="/Acerca-de" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Info">ACERCA DE</MudNavLink>
+    </div>
+
+    <!-- PERFIL / ABAJO DEL TODO -->
+    <div class="profile-container">
+        <MudMenu OffsetY="true" AnchorOrigin="Origin.BottomCenter" TransformOrigin="Origin.TopCenter">
+            <ActivatorContent>
+                <MudPaper Class="profile-btn" Elevation="0">
+                    <MudAvatar Size="Size.Medium" Class="profile-avatar">
+                        <MudIcon Icon="@Icons.Material.Filled.Person" />
+                    </MudAvatar>
+
+                    <div class="profile-info">
+                        <span class="profile-email">@UserEmail</span>
+
+                        @if (EsVip)
+                        {
+                            <span class="tag vip">V.I.P</span>
+                        }
+                        else
+                        {
+                            <span class="tag free">Gratis</span>
+                        }
+                    </div>
+                </MudPaper>
+            </ActivatorContent>
+
+            <ChildContent>
+                <MudMenuItem OnClick="@Logout" Icon="@Icons.Material.Filled.Logout">
+                    LOGOUT
+                </MudMenuItem>
+            </ChildContent>
+        </MudMenu>
+    </div>
+
+</MudNavMenu>
+@code {
+    private string? currentUrl;
+
+    string UserEmail = "Usuario";
+    bool EsVip = false;
+
+    protected override void OnInitialized()
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+
+    private void OpenAuthDialog()
+    {
+        var options = new MudBlazor.DialogOptions()
+        {
+            FullWidth = true,
+            MaxWidth = MudBlazor.MaxWidth.Medium,
+            NoHeader = false
+        };
+        DialogService.Show<proyectof1.Components.Account.LoginRegisterDialog>("Iniciar sesión / Registro", options: options);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Traemos datos desde localStorage (si existen)
+        try
+        {
+            var email = await JS.InvokeAsync<string>("localStorage.getItem", "email");
+            if (!string.IsNullOrWhiteSpace(email))
+                UserEmail = email;
+
+            var vip = await JS.InvokeAsync<string>("localStorage.getItem", "vip");
+            EsVip = vip == "true";
+        }
+        catch
+        {
+            // Si localStorage no está disponible (SSR o restricciones), ignorar errores
+        }
+    }
+
+    private async Task Logout()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.clear");
+        }
+        catch
+        {
+            // ignore
+        }
+
+        // Abrir el mismo diálogo de Registrarse / Iniciar sesión en lugar de navegar
+        OpenAuthDialog();
+
+        // Opcional: restablecer estado local
+        UserEmail = "Invitado";
+        EsVip = false;
+        StateHasChanged();
+    }
+}
+

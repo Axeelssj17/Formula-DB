@@ -1,0 +1,530 @@
+@page "/Resultados/Clasificacion/{RondaId:int}"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigation_manager
+@using proyectof1.Model
+@using Microsoft.EntityFrameworkCore
+
+<style>
+    .video-background-test {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        z-index: -1000;
+        pointer-events: none;
+    }
+
+        .video-background-test video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.35);
+            display: block;
+        }
+
+    .content-overlay-test {
+        position: relative;
+        z-index: 1;
+    }
+
+    .mud-table {
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(8px);
+        border-radius: 10px;
+        color: white;
+    }
+
+    .mud-th, .mud-td {
+        color: white !important;
+    }
+
+    .col-pos {
+        width: 10%;
+        text-align: center;
+    }
+
+    .col-num {
+        width: 12%;
+        text-align: center;
+    }
+
+    .col-pil {
+        width: 28%;
+    }
+
+    .col-time {
+        width: 14%;
+        text-align: center;
+    }
+
+    .col-sec {
+        width: 10%;
+        text-align: center;
+    }
+
+    .col-neu {
+        width: 8%;
+        text-align: center;
+    }
+
+    .col-vc {
+        width: 8%;
+        text-align: center;
+    }
+
+    .neumatico-badge {
+        display: inline-block;
+        padding: 0.18rem 0.5rem;
+        border-radius: 0.35rem;
+        font-weight: 700;
+        font-size: 0.85rem;
+        line-height: 1;
+        text-align: center;
+        min-width: 56px;
+    }
+
+    /* Colores de texto para neumáticos */
+    .neumatico-blando {
+        color: #c62828;
+        font-weight: 700;
+    }
+
+    .neumatico-medio {
+        color: #f9a825;
+        font-weight: 700;
+    }
+
+    .neumatico-duro {
+        color: #ffffff;
+        font-weight: 700;
+    }
+
+    .neumatico-intermedio {
+        color: #2e7d32;
+        font-weight: 700;
+    }
+
+    .neumatico-lluvia {
+        color: #4fc3f7;
+        font-weight: 700;
+    }
+
+    .neumatico-default {
+        color: inherit;
+        font-weight: 700;
+    }
+
+    /* Mejor tiempo (violeta) - sólo texto de columnas de tiempos seleccionadas */
+    .mejor-violeta {
+        color: #7e57c2 !important;
+        font-weight: 700 !important;
+    }
+
+    /* Ajustes estéticos de la tabla */
+    .mud-table {
+        background: rgba(0,0,0,0.45);
+        color: white;
+    }
+
+    .mud-th, .mud-td {
+        color: white !important;
+    }
+
+    .bold-all, .bold-all * {
+        font-weight: 700 !important;
+    }
+
+    /* ==== COLORES DE ESCUDERÍAS (solo texto / letras o números) ==== */
+    .team-mclaren {
+        color: #FF6B00;
+    }
+
+    .team-ferrari {
+        color: #FF1E00;
+    }
+
+    .team-redbull {
+        color: #001C62;
+    }
+
+    .team-mercedes {
+        color: #00E0B5;
+    }
+
+    .team-astonmartin {
+        color: #005F3D;
+    }
+
+    .team-alpine {
+        color: #FF8AC1;
+    }
+
+    .team-haas {
+        color: #BEBEBE;
+    }
+
+    .team-rb {
+        color: #5AA2FF;
+    }
+
+    .team-williams {
+        color: #2A6FD6;
+    }
+
+    .team-kick {
+        color: #59DB5D;
+    }
+
+    /* badge-team: solo texto/número, sin recuadro */
+    .badge-team {
+        padding: 0;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        font-size: 0.90rem;
+        font-weight: 700;
+        display: inline-block;
+        margin-left: 6px;
+    }
+</style>
+
+<div class="video-background-test">
+    <video autoplay muted loop playsinline>
+        <source src="/Video/Intro F1 Edit Corto.mp4" type="video/mp4" />
+    </video>
+</div>
+<div class="video-background-test">
+    <video autoplay muted loop playsinline>
+        <source src="/Video/Intro F1 Edit Corto.mp4" type="video/mp4" />
+    </video>
+</div>
+
+<div class="bold-all">
+
+    <MudText Typo="Typo.h5" Align="Align.Center" Class="mb-3">Clasificación - Ronda @Ronda?.NumeroRonda - @Ronda?.Circuito?.Nombre</MudText>
+
+    @if (!_loaded)
+    {
+        <MudProgressCircular Indeterminate="true" Color="Color.Primary" />
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <MudAlert Severity="Severity.Error">Error: @_error</MudAlert>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_debugInfo))
+        {
+            <MudAlert Severity="Severity.Info">
+                <pre style="white-space:pre-wrap; margin:0;">@_debugInfo</pre>
+            </MudAlert>
+        }
+
+        if (Clasificacion is null || !Clasificacion.Any())
+        {
+            <MudAlert Severity="Severity.Warning">No hay datos de clasificación para esta ronda.</MudAlert>
+        }
+        else
+        {
+            <MudTable Class="mud-table" Items="@Clasificacion" Hover="true" Dense="true">
+                <HeaderContent>
+                    <MudTh Align="center"><MudText Typo="Typo.h6">POS</MudText></MudTh>
+                    <MudTh Align="center"><MudText Typo="Typo.h6">NÚMERO</MudText></MudTh>
+                    <MudTh Align="left"><MudText Typo="Typo.h6">PILOTO</MudText></MudTh>
+                    <MudTh Align="center"><MudText Typo="Typo.h6">S1</MudText></MudTh>
+                    <MudTh Align="center"><MudText Typo="Typo.h6">S2</MudText></MudTh>
+                    <MudTh Align="center"><MudText Typo="Typo.h6">S3</MudText></MudTh>
+                    <MudTh Align="center"><MudText Typo="Typo.h6">TIEMPO RECORD</MudText></MudTh>
+                    <MudTh Align="center"><MudText Typo="Typo.h6">NEUMÁTICO</MudText></MudTh>
+                    <MudTh Align="center"><MudText Typo="Typo.h6">VUELTAS</MudText></MudTh>
+                </HeaderContent>
+
+                <RowTemplate Context="c">
+                    <MudTd Align="center" Class="@GetPilotTextClass(c.Posicion)">@c.Posicion</MudTd>
+                    <MudTd Align="center">
+                        <span class="badge-team @GetTeamClass(c.EscuderiaNombre)">@c.NumeroDeAsiento</span>
+                    </MudTd>
+                    <MudTd Title="@($"{c.Piloto.Nombre} {c.Piloto.Apellido}")">
+                        <span class="@GetTeamClass(c.EscuderiaNombre)">@($"{c.Piloto.Nombre} {c.Piloto.Apellido}")</span>
+                    </MudTd>
+                    <MudTd Align="center" Class="@GetSectorVioletaClass(c.Sector1, _minSector1)">
+                        @FormatSector(c.Sector1)
+                    </MudTd>
+                    <MudTd Align="center" Class="@GetSectorVioletaClass(c.Sector2, _minSector2)">
+                        @FormatSector(c.Sector2)
+                    </MudTd>
+                    <MudTd Align="center" Class="@GetSectorVioletaClass(c.Sector3, _minSector3)">
+                        @FormatSector(c.Sector3)
+                    </MudTd>
+                    <MudTd Align="center" Class="@GetOverallVioletaClass(c.MejorTiempo)">
+                        @FormatMejorTiempo(c.MejorTiempo)
+                    </MudTd>
+                    <MudTd Align="center">
+                        <span class="@GetNeumaticoTextClass(c.NeumaticoTipo)">@c.NeumaticoDisplay</span>
+                    </MudTd>
+                    <MudTd Align="center">@c.VueltasCompletadas</MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    }
+
+    <MudStack Class="mt-4">
+        <MudButton Variant="Variant.Outlined" OnClick="@(() => _navigation_manager.NavigateTo("/Resultados"))">Volver</MudButton>
+    </MudStack>
+</div>
+
+@code {
+    [Parameter] public int RondaId { get; set; }
+
+    private Ronda? Ronda;
+    private bool _loaded = false;
+    private string? _error;
+    private string _debugInfo = string.Empty;
+
+    private List<ClasificacionRow> Clasificacion = new();
+
+    // mínimos por sector / global
+    private double _minSector1 = double.PositiveInfinity;
+    private double _minSector2 = double.PositiveInfinity;
+    private double _minSector3 = double.PositiveInfinity;
+    private double _minOverall = double.PositiveInfinity;
+
+    private string FormatSector(double sectorSeconds)
+    {
+        if (double.IsPositiveInfinity(sectorSeconds) || sectorSeconds <= 0)
+            return "-";
+        return $"{sectorSeconds:00.000}";
+    }
+
+    private string FormatMejorTiempo(double totalSeconds)
+    {
+        if (double.IsPositiveInfinity(totalSeconds) || totalSeconds <= 0)
+            return "-";
+        var ts = TimeSpan.FromSeconds(totalSeconds);
+        return $"{(int)ts.TotalMinutes:D2}:{ts.Seconds:D2}.{ts.Milliseconds:D3}";
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loaded = false;
+        _error = null;
+        Clasificacion.Clear();
+        _debugInfo = string.Empty;
+
+        try
+        {
+            Ronda = await _context.Rondas
+                .Include(r => r.Circuito)
+                .FirstOrDefaultAsync(r => r.Id == RondaId);
+
+            var vueltaIds = await _context.Vueltas.Where(v => v.RondaId == RondaId).Select(v => v.Id).ToListAsync();
+            var vpList = await _context.VueltaPiloto
+                .Include(vp => vp.Piloto)
+                .Where(vp => vp.VueltaId != null && vueltaIds.Contains(vp.VueltaId))
+                .ToListAsync();
+
+            var mejoresPorPiloto = vpList
+                .GroupBy(vp => vp.PilotoId)
+                .ToDictionary(
+                    g => g.Key,
+                    g =>
+                    {
+                        var best = g.OrderBy(vp => vp.TiempoTotal).First();
+                        return new
+                        {
+                            MejorVuelta = best,
+                            Count = g.Count()
+                        };
+                    });
+
+            var resultados = await _context.ResultadosRonda
+                .Where(rr => rr.RondaId == RondaId)
+                .ToListAsync();
+
+            var pilotoIds = mejoresPorPiloto.Keys
+                .Concat(resultados.Select(r => r.PilotoId))
+                .Distinct()
+                .ToList();
+
+            var pilotos = await _context.Pilotos.Where(p => pilotoIds.Contains(p.Id)).ToListAsync();
+
+            var pilotoEsc = await _context.PilotoEscuderia
+                .Include(pe => pe.Escuderia)
+                .Where(pe => pilotoIds.Contains(pe.PilotoId))
+                .ToListAsync();
+
+            var mapaEsc = pilotoEsc
+                .GroupBy(pe => pe.PilotoId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CampeonatoId).First().Escuderia?.Nombre ?? "-");
+
+            var pilotosDict = pilotos.ToDictionary(p => p.Id);
+            var resultadosDict = resultados.GroupBy(r => r.PilotoId).ToDictionary(g => g.Key, g => g.First());
+
+            Clasificacion = pilotoIds
+                .Select(pid =>
+                {
+                    mejoresPorPiloto.TryGetValue(pid, out var infoVp);
+                    resultadosDict.TryGetValue(pid, out var resultado);
+
+                    pilotosDict.TryGetValue(pid, out var piloto);
+                    piloto ??= new Piloto { Id = pid, Nombre = "N/A", Apellido = "", NumeroDeAsiento = 0 };
+
+                    var mejorVp = infoVp?.MejorVuelta;
+
+                    // VueltasCompletadas: preferir el valor guardado en ResultadoRonda (VueltasCompletadas).
+                    // Si no existe, usar el conteo de VueltaPiloto como fallback.
+                    var vueltasCount = resultado?.VueltasCompletadas ?? infoVp?.Count ?? 0;
+
+                    var tiempoDesdeResultado = TryParseFormattedTime(resultado?.MejorTiempo ?? string.Empty, out var parsed) ? parsed : double.PositiveInfinity;
+                    var mejorTiempo = mejorVp != null ? mejorVp.TiempoTotal : tiempoDesdeResultado;
+
+                    return new ClasificacionRow
+                    {
+                        PilotoId = pid,
+                        Piloto = piloto,
+                        NumeroDeAsiento = piloto.NumeroDeAsiento,
+                        MejorTiempo = mejorTiempo,
+                        Sector1 = mejorVp?.Sector1 ?? double.PositiveInfinity,
+                        Sector2 = mejorVp?.Sector2 ?? double.PositiveInfinity,
+                        Sector3 = mejorVp?.Sector3 ?? double.PositiveInfinity,
+                        NeumaticoTipo = mejorVp?.Neumatico ?? TipoNeumatico.Blando,
+                        NeumaticoDisplay = mejorVp != null ? GetNeumaticoLabel(mejorVp.Neumatico) : "-",
+                        VueltasCompletadas = vueltasCount,
+                        EscuderiaNombre = mapaEsc.TryGetValue(pid, out var escName) ? escName : "-",
+                        ResultadoPosicionFinal = resultado is null ? (int?)null : (int?)(Convert.ToInt32(resultado.PosicionFinal)),
+                        ResultadoTiempoRecord = resultado?.MejorTiempo,
+                        ResultadoVueltas = resultado?.VueltasCompletadas
+                    };
+                })
+                .OrderBy(c => c.ResultadoPosicionFinal ?? int.MaxValue)
+                .Select((c, idx) => { c.Posicion = idx + 1; return c; })
+                .ToList();
+
+            // calcular mínimos (solo para valores numéricos)
+            _minSector1 = Clasificacion.Where(c => !double.IsInfinity(c.Sector1) && c.Sector1 > 0).DefaultIfEmpty().Min(c => c?.Sector1 ?? double.PositiveInfinity);
+            _minSector2 = Clasificacion.Where(c => !double.IsInfinity(c.Sector2) && c.Sector2 > 0).DefaultIfEmpty().Min(c => c?.Sector2 ?? double.PositiveInfinity);
+            _minSector3 = Clasificacion.Where(c => !double.IsInfinity(c.Sector3) && c.Sector3 > 0).DefaultIfEmpty().Min(c => c?.Sector3 ?? double.PositiveInfinity);
+            _minOverall = Clasificacion.Where(c => !double.IsInfinity(c.MejorTiempo) && c.MejorTiempo > 0).DefaultIfEmpty().Min(c => c?.MejorTiempo ?? double.PositiveInfinity);
+
+            if (!Clasificacion.Any())
+            {
+                _debugInfo += "\nNo hay registros en VueltaPiloto ni en ResultadosRonda para esta ronda.\n" +
+                              "Asegúrate de insertar VueltaPiloto con VueltaId o de tener ResultadosRonda.\n" +
+                              $"Comprobaciones (fuera de la app): SELECT COUNT(*) FROM VueltaPiloto; SELECT COUNT(*) FROM ResultadosRonda WHERE RondaId = {RondaId};";
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _loaded = true;
+        }
+    }
+
+    private static bool TryParseFormattedTime(string formatted, out double seconds)
+    {
+        seconds = 0;
+        try
+        {
+            var parts = formatted.Split(new[] { ':' }, 2);
+            if (parts.Length == 2)
+            {
+                if (!int.TryParse(parts[0], out var min)) return false;
+                var secPart = parts[1];
+                if (!double.TryParse(secPart, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var sec)) return false;
+                seconds = min * 60 + sec;
+                return true;
+            }
+            if (double.TryParse(formatted, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var s))
+            {
+                seconds = s;
+                return true;
+            }
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private string GetNeumaticoTextClass(TipoNeumatico tipo)
+    {
+        return tipo switch
+        {
+            TipoNeumatico.Blando => "neumatico-blando",
+            TipoNeumatico.Medio => "neumatico-medio",
+            TipoNeumatico.Duro => "neumatico-duro",
+            TipoNeumatico.Intermedio => "neumatico-intermedio",
+            TipoNeumatico.Lluvia => "neumatico-lluvia",
+            _ => "neumatico-default"
+        };
+    }
+
+    private static string GetNeumaticoLabel(TipoNeumatico tipo) =>
+        tipo switch
+        {
+            TipoNeumatico.Blando => "Blandos",
+            TipoNeumatico.Medio => "Medios",
+            TipoNeumatico.Duro => "Duros",
+            TipoNeumatico.Intermedio => "Intermedios",
+            TipoNeumatico.Lluvia => "Lluvia",
+            _ => "-"
+        };
+
+    private string GetPilotTextClass(int posicion) =>
+        posicion == 1 ? "champion-text" :
+        posicion == 2 ? "silver-text" :
+        posicion == 3 ? "bronze-text" : string.Empty;
+
+    private string GetSectorVioletaClass(double sectorValue, double minSector)
+        => (sectorValue > 0 && !double.IsInfinity(sectorValue) && minSector > 0 && !double.IsInfinity(minSector) && AlmostEqual(sectorValue, minSector))
+            ? "mejor-violeta" : string.Empty;
+
+    private string GetOverallVioletaClass(double time)
+        => (time > 0 && !double.IsInfinity(time) && _minOverall > 0 && !double.IsInfinity(_minOverall) && AlmostEqual(time, _minOverall))
+            ? "mejor-violeta" : string.Empty;
+
+    private static bool AlmostEqual(double a, double b, double tol = 0.0005)
+        => !double.IsInfinity(a) && !double.IsInfinity(b) && Math.Abs(a - b) <= tol;
+
+    private string GetTeamClass(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+        var n = name.ToLowerInvariant();
+        if (n.Contains("mclaren")) return "team-mclaren";
+        if (n.Contains("ferrari")) return "team-ferrari";
+        if (n.Contains("red bull") || n.Contains("redbull") || n.Contains("red-bull")) return "team-redbull";
+        if (n.Contains("mercedes")) return "team-mercedes";
+        if (n.Contains("aston")) return "team-astonmartin";
+        if (n.Contains("alpine")) return "team-alpine";
+        if (n.Contains("haas")) return "team-haas";
+        if (n.Contains("racing") || n.Contains("rb")) return "team-rb";
+        if (n.Contains("williams")) return "team-williams";
+        if (n.Contains("sauber") || n.Contains("kick")) return "team-kick";
+        return string.Empty;
+    }
+
+    public class ClasificacionRow
+    {
+        public int Posicion { get; set; }
+        public int PilotoId { get; set; }
+        public Piloto Piloto { get; set; } = null!;
+        public int NumeroDeAsiento { get; set; }
+        public double MejorTiempo { get; set; }
+        public double Sector1 { get; set; }
+        public double Sector2 { get; set; }
+        public double Sector3 { get; set; }
+        public TipoNeumatico NeumaticoTipo { get; set; }
+        public string NeumaticoDisplay { get; set; } = "-";
+        public int VueltasCompletadas { get; set; }
+        public string EscuderiaNombre { get; set; } = "-";
+        public int? ResultadoPosicionFinal { get; set; }
+        public string? ResultadoTiempoRecord { get; set; }
+        public int? ResultadoVueltas { get; set; }
+    }
+}

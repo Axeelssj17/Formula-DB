@@ -1,0 +1,378 @@
+﻿@page "/Clasificacion"
+@inject proyectof1.Data.ApplicationDbContext _context
+@using proyectof1.Model
+@using Microsoft.EntityFrameworkCore
+
+<style>
+    .content-overlay-test {
+        position: relative;
+        z-index: auto;
+    }
+
+    .mud-table {
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(8px);
+        border-radius: 10px;
+        color: white;
+    }
+
+    .mud-th, .mud-td {
+        color: white !important;
+    }
+
+    .mud-tr:hover {
+        background: rgba(255, 0, 0, 0.08) !important;
+        transition: all 0.2s ease;
+    }
+
+    .clasificacion-table {
+        width: 100%;
+        max-width: 100%;
+        border-collapse: collapse;
+    }
+
+    .clasificacion-table th,
+    .clasificacion-table td {
+        white-space: normal;
+        word-break: break-word;
+        vertical-align: middle;
+        padding: 0.5rem 0.6rem;
+    }
+
+    .col-pos { width: 10%; text-align: center; }
+    .col-name { width: 25%; }
+    .col-escud { width: 25%; }
+    .col-puntos { width: 20%; text-align: center; }
+    .col-cpos { width: 10%; text-align: center; }
+    .col-clogo { width: 10%; text-align: center; }
+    .col-cname { width: 25%; }
+    .col-cpoints { width: 10%; text-align: center; }
+
+    .escuderia-logo { max-height: 36px; max-width: 100%; display: inline-block; vertical-align: middle; }
+
+    .champion-text { color: #b8860b !important; font-weight: 700; }
+    .silver-text { color: #b0b7bd !important; font-weight: 700; }
+    .bronze-text { color: #cd7f32 !important; font-weight: 700; }
+
+    @@media (max-width: 767px) {
+        .clasificacion-table th,
+        .clasificacion-table td {
+            padding: 0.35rem 0.4rem;
+            font-size: 0.92rem;
+        }
+    }
+
+    .bold-all, .bold-all * {
+        font-weight: 700 !important;
+    }
+
+    /* Team colors (solo texto) */
+    .team-mclaren { color: #FF6B00; }
+    .team-ferrari { color: #FF1E00; }
+    .team-redbull { color: #001C62; }
+    .team-mercedes { color: #00E0B5; }
+    .team-astonmartin { color: #005F3D; }
+    .team-alpine { color: #FF8AC1; }
+    .team-haas { color: #BEBEBE; }
+    .team-rb { color: #5AA2FF; }
+    .team-williams { color: #2A6FD6; }
+    .team-kick { color: #59DB5D; }
+
+    .badge-team {
+        padding: 0;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        font-size: 0.90rem;
+        font-weight: 700;
+        display: inline-block;
+        margin-left: 6px;
+    }
+
+    /* Estilos para los textos de campeones debajo del título */
+    .champion-announcement {
+        margin-top: 6px;
+        margin-bottom: 12px;
+    }
+    .champion-announcement .line {
+        font-size: 0.98rem;
+        color: #e6e6e6;
+    }
+    .champion-announcement .line .name { font-weight: 800; margin-left: 6px; }
+</style>
+
+<div class="bold-all content-overlay-test">
+    <div class="card mt-4"></div>
+
+    <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-3">Clasificación Campeonato F1 2025</MudText>
+
+    <!-- Añadido: anuncio de campeones (colores de equipo aplicados) -->
+    <div class="champion-announcement" aria-hidden="false">
+        <div class="line" style="text-align:center;">
+            Campeón de pilotos 2025:
+            <span class="name team-mclaren">Lando Norris</span>
+        </div>
+        <div class="line" style="text-align:center;">
+            Campeón de Constructores 2025:
+            <span class="name team-mclaren">MCLAREN</span>
+        </div>
+    </div>
+
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <MudText Typo="Typo.h6" Class="mb-2">Pilotos</MudText>
+            <MudTable class="mud-table clasificacion-table" Items="@PilotosClasificacion" Hover="true" Dense="true">
+                <HeaderContent>
+                    <MudTh Class="col-pos">POS</MudTh>
+                    <MudTh Class="col-name">PILOTO</MudTh>
+                    <MudTh Class="col-escud">ESCUDERIA</MudTh>
+                    <MudTh Class="col-puntos" Align="Align.Right">PUNTOS</MudTh>
+                </HeaderContent>
+                <RowTemplate Context="p">
+                    <MudTd Class="col-pos">
+                        <span class="@GetPilotTextClass(p.Posicion)">@p.Posicion</span>
+                    </MudTd>
+                    <MudTd Class="col-name" Title="@($"{p.Piloto.Nombre} {p.Piloto.Apellido}")">
+                        <span class="@GetPilotTextClass(p.Posicion)">@($"{p.Piloto.Nombre} {p.Piloto.Apellido}")</span>
+                    </MudTd>
+                    <MudTd Class="col-escud" Title="@p.EscuderiaNombre">
+                        <span class="badge-team @GetTeamClass(p.EscuderiaNombre)">@p.EscuderiaNombre</span>
+                    </MudTd>
+                    <MudTd Class="col-puntos" Align="Align.Right">
+                        <span class="@GetPilotTextClass(p.Posicion)">@p.Puntos</span>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudItem>
+
+        <MudItem xs="12" md="6">
+            <MudText Typo="Typo.h6" Class="mb-2">Constructores</MudText>
+            <MudTable class="mud-table clasificacion-table" Items="@ConstructoresClasificacion" Hover="true" Dense="true">
+                <HeaderContent>
+                    <MudTh Class="col-cpos">POS</MudTh>
+                    <MudTh Class="col-clogo">ESCUDO</MudTh>
+                    <MudTh Class="col-cname">ESCUDERIA</MudTh>
+                    <MudTh Class="col-cpoints" Align="Align.Right">PUNTOS</MudTh>
+                </HeaderContent>
+                <RowTemplate Context="c">
+                    <MudTd Class="col-cpos">
+                        <span class="@GetConstructorTextClass(c.Posicion)">@c.Posicion</span>
+                    </MudTd>
+                    <MudTd Class="col-clogo">
+                        @if (c.Logo != null && c.Logo.Length > 0)
+                        {
+                            var src = $"data:image/png;base64,{Convert.ToBase64String(c.Logo)}";
+                            <img src="@src" alt="@c.EscuderiaNombre" class="escuderia-logo" />
+                        }
+                        else
+                        {
+                            <span>-</span>
+                        }
+                    </MudTd>
+                    <MudTd Class="col-cname" Title="@c.EscuderiaNombre">
+                        <span class="badge-team @GetTeamClass(c.EscuderiaNombre)">@c.EscuderiaNombre</span>
+                    </MudTd>
+                    <MudTd Class="col-cpoints" Align="Align.Right">
+                        <span class="@GetConstructorTextClass(c.Posicion)">@c.Puntos</span>
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudItem>
+    </MudGrid>
+</div>
+
+@code {
+    private const int CampeonatoId = 1;
+    private List<PilotoStanding> PilotosClasificacion = new();
+    private List<ConstructorStanding> ConstructoresClasificacion = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var resultados = await _context.ResultadosRonda
+            .Include(rr => rr.Piloto)
+            .Include(rr => rr.Ronda)
+            .Where(rr => rr.Ronda.CampeonatoId == CampeonatoId)
+            .ToListAsync();
+
+        var pilotoEscuderiaPorCampeonato = await _context.PilotoEscuderia
+            .Include(pe => pe.Escuderia)
+            .Include(pe => pe.Piloto)
+            .Where(pe => pe.CampeonatoId == CampeonatoId)
+            .ToListAsync();
+
+        var pilotosEnCampeonato = pilotoEscuderiaPorCampeonato
+            .GroupBy(pe => pe.PilotoId)
+            .Select(g => g.OrderByDescending(pe => pe.CampeonatoId).First())
+            .ToList();
+
+        var pilotsList = new List<PilotoStanding>();
+
+        foreach (var pe in pilotosEnCampeonato)
+        {
+            Piloto piloto = pe.Piloto ?? await _context.Pilotos.FindAsync(pe.PilotoId) ?? new Piloto { Id = pe.PilotoId, Nombre = "-", Apellido = "-" };
+            var escNombre = pe.Escuderia?.Nombre ?? (await _context.Escuderias.FindAsync(pe.EscuderiaId))?.Nombre ?? "-";
+
+            var resPilot = resultados
+                .Where(rr => rr.PilotoId == pe.PilotoId)
+                .OrderBy(rr => rr.Ronda?.Fecha ?? DateTime.MaxValue)
+                .ThenBy(rr => rr.Id)
+                .ToList();
+
+            int total = resPilot.Sum(rr => rr.Puntos);
+            int wins = resPilot.Count(rr => rr.Ronda != null && rr.Ronda.Tipo == TipoRonda.Carrera && rr.PosicionFinal == 0);
+
+            DateTime? fechaAlcance = null;
+            if (total > 0)
+            {
+                int acumulado = 0;
+                foreach (var rr in resPilot)
+                {
+                    acumulado += rr.Puntos;
+                    var fecha = rr.Ronda?.Fecha;
+                    if (fecha == null) continue;
+                    if (acumulado >= total)
+                    {
+                        fechaAlcance = fecha;
+                        break;
+                    }
+                }
+            }
+
+            pilotsList.Add(new PilotoStanding
+            {
+                Piloto = piloto,
+                PilotoId = pe.PilotoId,
+                EscuderiaId = pe.EscuderiaId,
+                EscuderiaNombre = escNombre,
+                Puntos = total,
+                PuntosCarrera = resPilot.Where(rr => rr.Ronda != null && rr.Ronda.Tipo == TipoRonda.Carrera).Sum(rr => rr.Puntos),
+                PuntosSprint = resPilot.Where(rr => rr.Ronda != null && rr.Ronda.Tipo == TipoRonda.Sprint).Sum(rr => rr.Puntos),
+                Wins = wins,
+                FechaLogro = fechaAlcance
+            });
+        }
+
+        PilotosClasificacion = pilotsList
+            .OrderByDescending(p => p.Puntos)
+            .ThenByDescending(p => p.Wins)
+            .ThenBy(p => p.FechaLogro ?? DateTime.MaxValue)
+            .ThenBy(p => p.Piloto.Apellido)
+            .Select((p, idx) => { p.Posicion = idx + 1; return p; })
+            .ToList();
+
+        var escuderiaIds = pilotosEnCampeonato.Select(pe => pe.EscuderiaId).Distinct().ToList();
+
+        var constructoresList = new List<ConstructorStanding>();
+
+        foreach (var escId in escuderiaIds)
+        {
+            var pilotosDeEsc = pilotosEnCampeonato.Where(pe => pe.EscuderiaId == escId).Select(pe => pe.PilotoId).ToList();
+
+            var resEsc = resultados
+                .Where(rr => pilotosDeEsc.Contains(rr.PilotoId))
+                .OrderBy(rr => rr.Ronda?.Fecha ?? DateTime.MaxValue)
+                .ThenBy(rr => rr.Id)
+                .ToList();
+
+            int totalEsc = resEsc.Sum(rr => rr.Puntos);
+
+            int winsEsc = resultados.Count(rr =>
+                pilotosDeEsc.Contains(rr.PilotoId) &&
+                rr.Ronda != null && rr.Ronda.Tipo == TipoRonda.Carrera &&
+                rr.PosicionFinal == 0);
+
+            DateTime? fechaAlcanceEsc = null;
+            if (totalEsc > 0)
+            {
+                int acum = 0;
+                foreach (var rr in resEsc)
+                {
+                    acum += rr.Puntos;
+                    var fecha = rr.Ronda?.Fecha;
+                    if (fecha == null) continue;
+                    if (acum >= totalEsc)
+                    {
+                        fechaAlcanceEsc = fecha;
+                        break;
+                    }
+                }
+            }
+
+            var esc = await _context.Escuderias.FindAsync(escId);
+
+            constructoresList.Add(new ConstructorStanding
+            {
+                EscuderiaId = escId,
+                EscuderiaNombre = esc?.Nombre ?? "-",
+                Logo = esc?.Logo,
+                Puntos = totalEsc,
+                Wins = winsEsc,
+                FechaLogro = fechaAlcanceEsc
+            });
+        }
+
+        ConstructoresClasificacion = constructoresList
+            .OrderByDescending(c => c.Puntos)
+            .ThenByDescending(c => c.Wins)
+            .ThenBy(c => c.FechaLogro ?? DateTime.MaxValue)
+            .ThenBy(c => c.EscuderiaNombre)
+            .Select((c, idx) => { c.Posicion = idx + 1; return c; })
+            .ToList();
+    }
+
+    private string GetPilotTextClass(int posicion) =>
+        posicion == 1 ? "champion-text" :
+        posicion == 2 ? "silver-text" :
+        posicion == 3 ? "bronze-text" : string.Empty;
+
+    private string GetConstructorTextClass(int posicion) =>
+        posicion == 1 ? "champion-text" :
+        posicion == 2 ? "silver-text" :
+        posicion == 3 ? "bronze-text" : string.Empty;
+
+    private string GetTeamClass(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+        var n = name.ToLowerInvariant();
+        if (n.Contains("mclaren")) return "team-mclaren";
+        if (n.Contains("ferrari")) return "team-ferrari";
+        if (n.Contains("red bull") || n.Contains("redbull") || n.Contains("red-bull")) return "team-redbull";
+        if (n.Contains("mercedes")) return "team-mercedes";
+        if (n.Contains("aston")) return "team-astonmartin";
+        if (n.Contains("alpine")) return "team-alpine";
+        if (n.Contains("haas")) return "team-haas";
+        if (n.Contains("racing") || n.Contains("rb") || n.Contains("redbull")) return "team-rb";
+        if (n.Contains("williams")) return "team-williams";
+        if (n.Contains("sauber") || n.Contains("kick")) return "team-kick";
+        return string.Empty;
+    }
+
+    public class PilotoStanding
+    {
+        public int Posicion { get; set; }
+        public int PilotoId { get; set; }
+        public Piloto Piloto { get; set; } = null!;
+        public int EscuderiaId { get; set; }
+        public string EscuderiaNombre { get; set; } = null!;
+        public int Puntos { get; set; }           // Total
+        public int PuntosCarrera { get; set; }   // Separado por tipo
+        public int PuntosSprint { get; set; }    // Separado por tipo
+
+        // Desempate
+        public int Wins { get; set; }            // Victorias en carreras
+        public DateTime? FechaLogro { get; set; } // Fecha en la que alcanzó su total de puntos
+    }
+
+    public class ConstructorStanding
+    {
+        public int Posicion { get; set; }
+        public int EscuderiaId { get; set; }
+        public string EscuderiaNombre { get; set; } = null!;
+        public byte[]? Logo { get; set; }
+        public int Puntos { get; set; }
+
+        // Desempate constructor
+        public int Wins { get; set; }
+        public DateTime? FechaLogro { get; set; }
+    }
+}

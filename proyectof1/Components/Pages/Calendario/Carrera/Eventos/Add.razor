@@ -1,0 +1,150 @@
+﻿@page "/Calendario/Eventos/Agregar"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigationManager
+@using proyectof1.Model
+
+<MudPaper Class="pa-6">
+    <MudText Typo="Typo.h5" Align="Align.Center" Class="mb-4">Registrar Evento</MudText>
+
+    <MudForm @ref="form" Model="@model">
+        <MudGrid>
+            <!-- COLUMNA IZQUIERDA: RONDA -->
+            <MudItem xs="12" md="6">
+                <MudPaper Elevation="1" Class="pa-4">
+                    <MudText Typo="Typo.h6" Align="Align.Center" Class="mb-3">Datos de la Ronda</MudText>
+
+                    <MudSelect T="int?" Label="Ronda" @bind-Value="model.RondaId" Required="true" Clearable>
+                        @foreach (var r in Rondas)
+                        {
+                            <MudSelectItem T="int" Value="@r.Id">@r.NumeroRonda - @r.Circuito.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+
+                    <MudSelect Label="Evento de Ronda" @bind-Value="modelRonda.TipoEventoRonda" Required="true" Clearable>
+                        @foreach (TipoEventoRonda tipo in Enum.GetValues(typeof(TipoEventoRonda)))
+                        {
+                            <MudSelectItem Value="@tipo">@tipo</MudSelectItem>
+                        }
+                    </MudSelect>
+
+                    <MudNumericField Label="Número de Vuelta" @bind-Value="model.NumeroVuelta" Required="true" Clearable/>
+
+                    <MudSelect Label="Tipo de Neumático" @bind-Value="model.TipoNeumatico">
+                        @foreach (TipoNeumatico tipo in Enum.GetValues(typeof(TipoNeumatico)))
+                        {
+                            <MudSelectItem Value="@tipo">@tipo</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudPaper>
+            </MudItem>
+
+            <!-- COLUMNA DERECHA: PILOTO -->
+            <MudItem xs="12" md="6">
+                <MudPaper Elevation="1" Class="pa-4">
+                    <MudText Typo="Typo.h6" Align="Align.Center" Class="mb-3">Datos del Piloto</MudText>
+
+                    <MudSelect Label="Piloto" @bind-Value="model.PilotoId" Required="true" Clearable="true">
+                        @foreach (var p in Pilotos)
+                        {
+                            <MudSelectItem T="int?" Value="@p.Id">@p.Nombre @p.Apellido</MudSelectItem>
+                        }
+                    </MudSelect>
+
+                    <MudSelect Label="Evento de Piloto" @bind-Value="model.TipoEventoPiloto" Required="true" Clearable>
+                        @foreach (TipoEventoPiloto tipo in Enum.GetValues(typeof(TipoEventoPiloto)))
+                        {
+                            <MudSelectItem Value="@tipo">@tipo</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudNumericField Label="Número de Vuelta" @bind-Value="model.NumeroVuelta" Required="true" Clearable />
+
+                    <MudSelect Label="Tipo de Neumático" @bind-Value="model.TipoNeumatico">
+                        @foreach (TipoNeumatico tipo in Enum.GetValues(typeof(TipoNeumatico)))
+                        {
+                            <MudSelectItem Value="@tipo">@tipo</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        <!-- BOTONES -->
+        <MudStack Row="true" Spacing="2" Class="mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit">Guardar</MudButton>
+            <MudButton Variant="Variant.Outlined" OnClick="@(() => _navigationManager.NavigateTo("/"))">Cancelar</MudButton>
+        </MudStack>
+    </MudForm>
+</MudPaper>
+
+
+
+@code {
+    MudForm form;
+    EventoPilotoModel model = new();
+    EventoRondaModel modelRonda = new();
+
+    List<Model.Piloto> Pilotos = new();
+    List<Model.Ronda> Rondas = new();
+    List<Model.EventoPiloto> EventoPiloto = new();
+    List<Model.EventoRonda> EventoRonda = new();
+    decimal TiempoTotal = 0;
+
+
+    public class EventoPilotoModel
+    {
+        public int? PilotoId { get; set; }
+        public int? VueltaId { get; set; }
+
+        public int EventoPilotoId { get; set; }
+        public int? RondaId { get; set; }
+        
+
+        public TipoEventoPiloto TipoEventoPiloto { get; set; }
+        public int NumeroVuelta { get; set; }
+        public TipoNeumatico TipoNeumatico { get; set; }
+    }
+
+    public class EventoRondaModel
+    {
+        public int? PilotoId { get; set; }
+        public int? VueltaId { get; set; }
+
+        public int EventoRondaId { get; set; }
+        public int RondaId { get; set; }
+        
+        public TipoEventoRonda TipoEventoRonda { get; set; }
+        public int NumeroVuelta { get; set; }
+        public TipoNeumatico TipoNeumatico { get; set; }
+        
+    }
+
+    private async Task Submit()
+    {
+        await form.Validate();
+        if (form.IsValid)
+        {
+            var eventoPiloto = new Model.EventoPiloto
+            {
+                
+                VueltaId = model.NumeroVuelta,
+
+            };
+
+            var eventoRonda = new Model.EventoRonda
+            {
+                RondaId = modelRonda.RondaId,
+            };
+
+
+           
+            await _context.SaveChangesAsync();
+            _navigationManager.NavigateTo("/");
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Pilotos = await _context.Pilotos.ToListAsync();
+        Rondas = await _context.Rondas.Include(r => r.Circuito).ToListAsync();
+    }    
+}

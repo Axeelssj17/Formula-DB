@@ -1,0 +1,133 @@
+﻿@page "/Resultados"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigation_manager
+
+<style>
+    .content-overlay-test {
+        position: relative;
+        z-index: 1;
+        padding: 2rem;
+        color: white;
+    }
+
+    .gp-card {
+        background: rgba(0, 0, 0, 0.45);
+        backdrop-filter: blur(10px);
+        border-radius: 18px;
+        padding: 1.6rem 1.8rem;
+        margin-bottom: 2rem;
+        color: white;
+        border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .gp-title {
+        font-size: 1.8rem;
+        font-weight: 900;
+        letter-spacing: .5px;
+        padding-bottom: .8rem;
+        border-bottom: 1px solid rgba(255,255,255,0.15);
+        margin-bottom: 1rem;
+        text-transform: uppercase;
+    }
+
+    .session-row {
+        display: flex;
+        justify-content: space-between;
+        padding: .85rem 0;
+        border-bottom: 1px solid rgba(255,255,255,0.07);
+        transition: .2s ease;
+    }
+
+    .session-row:hover { background: rgba(255, 0, 0, 0.25); border-radius: 6px; }
+
+    .session-left { display: flex; flex-direction: column; }
+
+    .session-type { font-size: 1.15rem; font-weight: 700; }
+    .session-date { font-size: .95rem; opacity: .8; }
+    .session-time { font-size: 1.25rem; font-weight: 600; opacity: .9; }
+</style>
+
+<div class="content-overlay-test">
+    <MudContainer>
+        @if (Rondas is not null)
+        {
+            var grupos = Rondas
+            .GroupBy(r => r.NumeroRonda)
+            .OrderBy(g => g.Key);
+
+            @foreach (var g in grupos)
+            {
+                var ronda = g.First();
+
+                <div class="gp-card">
+                    <div class="gp-title">
+                        @($"Ronda {ronda.NumeroRonda} – {ronda.Circuito?.Nombre}  - {ronda.Circuito?.Pais}")
+                    </div>
+
+                    @foreach (var r in g.OrderByDescending(r => r.Fecha))
+                    {
+                        <div class="session-row">
+                            <div class="session-left">
+                                <div class="session-type">
+                                    @if (r.Tipo == TipoRonda.Carrera)
+                                    {
+                                        @($"{r.Tipo} • {r.CantVueltas} vueltas")
+                                    }
+                                    else
+                                    {
+                                        @($"{r.Tipo}")
+                                    }
+                                </div>
+
+                                <div class="session-date">@r.Fecha.ToString("dddd dd.MM.yyyy")</div>
+                            </div>
+
+                            <MudTd>
+                                @if (r.Tipo == TipoRonda.Clasificacion || r.Tipo == TipoRonda.Sprint || r.Tipo == TipoRonda.Carrera)
+                                {
+                                    <MudButton Variant="Variant.Outlined" Color="Color.Success"
+                                               OnClick="@(() => VerResultados(r.Id))">
+                                        Ver Resultados
+                                    </MudButton>
+                                }
+                            </MudTd>
+                        </div>
+                    }
+                </div>
+            }
+        }
+    </MudContainer>
+</div>
+
+@code {
+    public List<Ronda> Rondas { get; set; } = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        Rondas = await _context.Rondas
+            .Include(r => r.Circuito)
+            .OrderBy(r => r.NumeroRonda)
+            .ToListAsync();
+    }
+
+    private void VerResultados(int rondaId)
+    {
+        var ronda = Rondas.FirstOrDefault(r => r.Id == rondaId);
+        if (ronda == null)
+        {
+            _navigation_manager.NavigateTo($"/Resultados/{rondaId}");
+            return;
+        }
+
+        if (ronda.Tipo == TipoRonda.Clasificacion)
+        {
+            _navigation_manager.NavigateTo($"/Resultados/Clasificacion/{rondaId}");
+        }
+        else
+        {
+            _navigation_manager.NavigateTo($"/Resultados/{rondaId}");
+        }
+    }
+}
+
+

@@ -1,0 +1,166 @@
+@page "/pilotos"
+@rendermode InteractiveServer
+@inject proyectof1.Data.ApplicationDbContext _context
+@using proyectof1.Model
+
+<style>
+    .content-overlay-test {
+        position: relative;
+        z-index: 1;
+        color: white;
+        padding: 2rem;
+    }
+
+    .mud-table {
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(8px);
+        border-radius: 10px;
+        color: white;
+    }
+
+    .mud-th, .mud-td {
+        color: white !important;
+    }
+
+    .mud-tr:hover {
+        background: rgba(255, 0, 0, 0.3) !important;
+        transition: all 0.2s ease;
+    }
+    .col-center { text-align: center; }
+    .col-num { text-align: center; }
+
+    .col-edad { width: 10%; text-align: center; }
+
+    .bold-all, .bold-all * {
+        font-weight: 700 !important;
+    }
+
+    /* ==== COLORES DE ESCUDERÍAS F1 - 2025 (solo texto/números, sin recuadro) ==== */
+
+    /* McLaren - naranja papaya */
+    .team-mclaren { color: #FF6B00; }
+
+    /* Ferrari - rojo ferrari */
+    .team-ferrari { color: #FF1E00; }
+
+    /* Red Bull - azul noche */
+    .team-redbull { color: #001C62; }
+
+    /* Mercedes - verde agua */
+    .team-mercedes { color: #00E0B5; }
+
+    /* Aston Martin - verde británico */
+    .team-astonmartin { color: #005F3D; }
+
+    /* Alpine - rosa */
+    .team-alpine { color: #FF8AC1; }
+
+    /* Haas - gris */
+    .team-haas { color: #BEBEBE; }
+
+    /* Racing Bulls / RB */
+    .team-rb { color: #5AA2FF; }
+
+    /* Williams - azul intermedio (más oscuro que racing bulls, más claro que red bull) */
+    .team-williams { color: #2A6FD6; }
+
+    /* Kick Sauber (verde limón) */
+    .team-kick { color: #59DB5D; }
+
+    /* ==== BADGE ESTILO F1: SOLO TEXTO / NÚMERO ==== */
+    .badge-team {
+        padding: 0; /* sin recuadro */
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        font-size: 0.90rem;
+        font-weight: 700;
+        display: inline-block;
+        margin-left: 6px;
+    }
+</style>
+
+<div class="bold-all content-overlay-test">
+    <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-4 mt-2 text-light">PILOTOS</MudText>
+
+    <MudTable Class="mud-table" Items="@Pilotos" Hover="true" Breakpoint="Breakpoint.Sm" Loading="@_loading" LoadingProgressColor="Color.Info">
+        <HeaderContent>
+            <MudTh Class="col-center"><MudText Typo="Typo.h5">NÚMERO</MudText></MudTh>
+            <MudTh Class="col-center"><MudText Typo="Typo.h5">NOMBRE</MudText></MudTh>
+            <MudTh Class="col-center"><MudText Typo="Typo.h5">APELLIDO</MudText></MudTh>
+            <MudTh Class="col-center"><MudText Typo="Typo.h5">EDAD</MudText></MudTh>
+            <MudTh Class="col-center"><MudText Typo="Typo.h5">PAIS</MudText></MudTh>
+            <MudTh Class="col-center"><MudText Typo="Typo.h5">ESCUDERIA</MudText></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd Class="col-num"  DataLabel="Número">
+                <span class="badge-team @GetTeamClassFromPilot(context)">@context.NumeroDeAsiento</span>
+            </MudTd>
+            <MudTd Class="col-center" DataLabel="Nombre">@context.Nombre</MudTd>
+            <MudTd Class="col-center" DataLabel="Apellido">@context.Apellido</MudTd>
+            <MudTd Class="col-edad" DataLabel="Edad">@context.Edad</MudTd>
+            <MudTd Class="col-center" DataLabel="País">@context.Pais</MudTd>
+            <MudTd Class="col-center" DataLabel="Escudería">
+                @{
+                    var teamName = GetPilotTeamName(context);
+                }
+                <span class="badge-team @GetTeamClass(teamName)">@teamName</span>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+</div>
+
+@code {
+    private bool _loading = false;
+    private IEnumerable<Piloto> Pilotos = new List<Piloto>();
+    private PilotoEscuderia Escuderia = new PilotoEscuderia();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        _loading = true;
+        try
+        {
+            var anioCampeonato = _context.Campeonatos.Max(c => c.AnioCampeonato);
+            Pilotos = await _context.Pilotos
+                            .Include(p => p.Escuderias)
+                                .ThenInclude(pe => pe.Escuderia)
+                            .Where(p => p.Escuderias.Any(p => p.Campeonato.AnioCampeonato == anioCampeonato))
+                            .ToListAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string GetPilotTeamName(Piloto p)
+    {
+        var pe = p.Escuderias?.OrderByDescending(x => x.CampeonatoId).FirstOrDefault();
+        return pe?.Escuderia?.Nombre ?? "-";
+    }
+
+    private string GetTeamClassFromPilot(Piloto p) => GetTeamClass(GetPilotTeamName(p));
+
+    private string GetTeamClass(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+        var n = name.ToLowerInvariant();
+        if (n.Contains("mclaren")) return "team-mclaren";
+        if (n.Contains("ferrari")) return "team-ferrari";
+        if (n.Contains("red bull") || n.Contains("redbull") || n.Contains("red-bull")) return "team-redbull";
+        if (n.Contains("mercedes")) return "team-mercedes";
+        if (n.Contains("aston")) return "team-astonmartin";
+        if (n.Contains("alpine")) return "team-alpine";
+        if (n.Contains("haas")) return "team-haas";
+        if (n.Contains("racing") || n.Contains("rb") || n.Contains("redbull")) return "team-rb";
+        if (n.Contains("williams")) return "team-williams";
+        if (n.Contains("sauber") || n.Contains("kick")) return "team-kick";
+        return string.Empty;
+    }
+}
+

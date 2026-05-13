@@ -1,0 +1,59 @@
+﻿@page "/Noticias/agregar"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigationManager
+
+
+<MudPaper Class="pa-4">
+    <MudForm Model="@model" @ref="form">
+
+        <MudTextField @bind-Value="model.Titulo" Label="Titulo" Required="true" />
+        <MudTextField @bind-Value="model.Descripcion" Label="Descripcion" Required="true" />
+        <MudTextField @bind-Value="model.URL" Label="URL" Required="true" />
+        <MudTextField @bind-Value="model.FechaPublicacion" Label="FechaPublicacion" Required="true" />       
+
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit">Guardar</MudButton>
+        <MudButton Variant="Variant.Outlined" OnClick="@(() => _navigationManager.NavigateTo("/"))">Cancelar</MudButton>
+    </MudForm>
+</MudPaper>
+@code {
+    MudForm form;
+    NoticiaModel model = new();
+    List<Model.Noticia> Noticias = new();
+
+    public class NoticiaModel
+    {
+        public int Id { get; set; }
+        [Required]
+        public string Titulo { get; set; }
+        [Required]
+        public string Descripcion { get; set; }
+        [Required]
+        public string URL { get; set; }
+        public DateTime FechaPublicacion { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Noticias = await _context.Noticias.ToListAsync();
+    }
+
+    private async Task Submit()
+    {
+        await form.Validate();
+        if (form.IsValid)
+        {
+            var Noticia = new Model.Noticia
+                {
+                    Id = model.Id,
+                    Titulo = model.Titulo,
+                    Descripcion = model.Descripcion,
+                    FechaPublicacion = model.FechaPublicacion,
+                    URL = model.URL
+                };
+
+        _context.Add(Noticia);
+            await _context.SaveChangesAsync();
+            _navigationManager.NavigateTo("/noticia/agregar");
+        }
+    }
+}

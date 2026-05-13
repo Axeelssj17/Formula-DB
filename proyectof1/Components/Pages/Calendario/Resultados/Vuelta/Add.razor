@@ -1,0 +1,117 @@
+﻿@page "/Resultados/Vueltas/Agregar"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigationManager
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h5" Class="mb-4">Nueva Vuelta</MudText>
+
+    <MudForm Model="@model" @ref="form" @bind-IsValid="@success">
+
+        <MudSelect T="int" Label="Piloto" @bind-Value="model.PilotoId" Required="true" Clearable>
+            @foreach (var p in Pilotos)
+            {
+                <MudSelectItem Value="@p.Id">@($"{p.Nombre} {p.Apellido}")</MudSelectItem>
+            }
+        </MudSelect>
+
+        <MudSelect T="int" Label="Ronda" @bind-Value="model.RondaId" Required="true" Clearable>
+            @foreach (var r in Rondas)
+            {
+                <MudSelectItem Value="@r.Id">@($"{r.Fecha} - Ronda {r.NumeroRonda} - {r.Circuito?.Nombre} ({r.Tipo})")</MudSelectItem>
+            }
+        </MudSelect>
+
+        <MudNumericField T="int" @bind-Value="model.NumeroVuelta" Label="Número de Vuelta" Required="true" Clearable />
+
+        <MudDivider Class="my-4" />
+
+        <MudText Typo="Typo.h6">Sectores</MudText>
+        <MudNumericField T="double" @bind-Value="model.Sector1" Label="Sector 1 (s)" Variant="Variant.Filled"  Step="0.001" />
+        <MudNumericField T="double" @bind-Value="model.Sector2" Label="Sector 2 (s)" Variant="Variant.Filled" Step="0.001" />
+        <MudNumericField T="double" @bind-Value="model.Sector3" Label="Sector 3 (s)" Variant="Variant.Filled" Step="0.001" />
+
+        <MudDivider Class="my-4" />
+        <MudAlert Severity="Severity.Success">@model.TiempoTotal</MudAlert>
+        @* <MudTextField T="string" @bind-Value="model.TiempoTotal" Label="Tiempo Total" Variant="Variant.Outlined" ReadOnly="true" /> *@
+
+        <MudSelect Label="Neumatico" @bind-Value="model.Neumatico" Required="true" Clearable>
+            <MudSelectItem Value="TipoNeumatico.Blando">S (Blando)</MudSelectItem>
+            <MudSelectItem Value="TipoNeumatico.Medio">M (Medio)</MudSelectItem>
+            <MudSelectItem Value="TipoNeumatico.Duro">H (Duro)</MudSelectItem>
+            <MudSelectItem Value="TipoNeumatico.Intermedio">I (Intermedio)</MudSelectItem>
+            <MudSelectItem Value="TipoNeumatico.Lluvia">W (Lluvia)</MudSelectItem>
+        </MudSelect>
+
+        <MudCardActions Class="mt-4">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit">Guardar</MudButton>
+        </MudCardActions>
+    </MudForm>
+</MudPaper>
+
+@code {
+    MudForm form;
+    bool success;
+    VueltaModel model = new();
+    List<Model.Piloto> Pilotos = new();
+    List<Model.Ronda> Rondas = new();
+    List<Model.Circuito> circuitos = new();
+    private string TiempoTotalFormatted = "00:00.000";
+
+    public class VueltaModel
+    {
+        public int PilotoId { get; set; }
+        public int RondaId { get; set; }
+        public int Circuito { get; set; }
+        public int NumeroVuelta { get; set; }
+        public double Sector1 { get; set; }
+        public double Sector2 { get; set; }
+        public double Sector3 { get; set; }
+        public string TiempoTotal
+        {
+            get
+            {
+                var tiempo = TimeSpan.FromSeconds(Sector1 + Sector2 + Sector3);
+                return $"{(int)tiempo.TotalMinutes:D2}:{tiempo.Seconds:D2}.{tiempo.Milliseconds:D3}";
+            }
+        }
+        public TipoNeumatico Neumatico { get; set; }
+    }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        Pilotos = await _context.Pilotos
+        .OrderBy(p => p.Apellido)
+        .ToListAsync();
+
+        Rondas = await _context.Rondas
+        .OrderBy(r => r.Id)
+        .ToListAsync();
+
+        Rondas = await _context.Rondas
+           .Include(r => r.Circuito)
+           .OrderBy(r => r.NumeroRonda)
+           .ToListAsync();
+    }
+
+    private async Task Submit()
+    {
+        await form.Validate();
+
+        if (form.IsValid)
+        {
+            // TODO: Actualizar en base a los nuevos modelos
+            var nuevaVuelta = new Model.Vuelta
+                {
+                    RondaId = model.RondaId,
+                    NumeroVuelta = model.NumeroVuelta,
+                    //Neumatico = TipoNeumatico.Blando
+                };
+
+            _context.Vueltas.Add(nuevaVuelta);
+            await _context.SaveChangesAsync();
+
+            _navigationManager.NavigateTo("Resultados/");
+        }
+    }
+}

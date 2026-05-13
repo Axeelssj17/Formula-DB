@@ -1,0 +1,24 @@
+<div class="video-background-global">
+    <video id="globalBgVideo" autoplay muted loop playsinline>
+        <source src="/Video/Intro F1 Edit Corto.mp4" type="video/mp4" />
+    </video>
+</div>
+
+<style>
+.video-background-global {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    z-index: -1000;
+    pointer-events: none;
+}
+.video-background-global video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(0.35);
+    display: block;
+}
+</style>

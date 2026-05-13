@@ -1,0 +1,57 @@
+﻿@page "/Noticias"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigation_manager
+
+<div class="content-overlay-test">
+    <div class="card mt-4"></div>
+    <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-4 mt-2">NOTICIAS</MudText>
+    <MudCarousel Class="mud-width-full" Style="height:500px;" ShowArrows="@arrows" ShowBullets="@bullets" EnableSwipeGesture="@enableSwipeGesture" AutoCycle="@autocycle" TData="object">
+        <!-- items -->
+        <MudCarouselItem Transition="transition" Color="@Color.Info">
+            <div class="d-flex justify-content-center align-items-center" style="height:100%; width:100%;">
+                <a href="https://www.ole.com.ar/autos/franco-colapinto-bandera-argentina-presentacion-alpine_0_T5w5RULvM2.html" target="_blank" rel="noopener noreferrer" style="width:100%; height:100%;">
+                    <img src="/Image/cola.png"
+                         alt="Descripción de la imagen"
+                         style="width:100%; height:100%; object-fit:cover; border-radius:8px; display:block;" />
+                </a>
+            </div>
+        </MudCarouselItem>
+
+
+        <MudCarouselItem Transition="transition" Color="@Color.Info">
+            <div class="d-flex justify-content-center align-items-center" style="height:100%; width:100%;">
+                <a href="https://www.formula1.com/en/latest/article/betting-guide-who-are-the-favourites-for-the-qatar-grand-prix.7oVyx8DQ4onHm1s1ne9a52" target="_blank" rel="noopener noreferrer" style="width:100%; height:100%;">
+                    <img src="/Image/vers.png"
+                         alt="Descripción de la imagen"
+                         style="width:100%; height:100%; object-fit:cover; border-radius:8px; display:block;" />
+                </a>
+            </div>
+        </MudCarouselItem>
+
+
+
+
+        <MudCarouselItem Transition="transition" Color="@Color.Info">
+            <div class="d-flex justify-content-center align-items-center" style="height:100%; width:100%;">
+                <a href="https://www.formula1.com/en/drivers" target="_blank" rel="noopener noreferrer" style="width:100%; height:100%;">
+                    <img src="/Image/pilotos 1.png"
+                         alt="Descripción de la imagen"
+                         style="width:100%; height:100%; object-fit:cover; border-radius:8px; display:block;" />
+                </a>
+            </div>
+        </MudCarouselItem>
+
+
+
+
+
+    </MudCarousel>
+</div>
+
+@code {
+    private bool arrows = true;
+    private bool bullets = true;
+    private bool enableSwipeGesture = true;
+    private bool autocycle = true;
+    private Transition transition = Transition.Slide;
+}

@@ -1,0 +1,107 @@
+@inject NavigationManager NavigationManager
+@inject MudBlazor.IDialogService DialogService
+
+<div class="video-background-global">
+    <video id="globalBgVideo" autoplay muted loop playsinline>
+        <source src="/Video/Intro F1 Edit Corto.mp4" type="video/mp4" />
+    </video>
+</div>
+
+<style>
+.video-background-global {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    z-index: -1000;
+    pointer-events: none;
+}
+.video-background-global video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(0.35);
+    display: block;
+}
+
+    .content-overlay-test {
+        position: relative;
+        z-index: 1;
+        color: white;
+        padding: 1rem;
+    }
+
+    .mud-table {
+        background: rgba(0, 0, 0, 0.45);
+        backdrop-filter: blur(8px);
+        border-radius: 10px;
+        color: white;
+    }
+
+    .mud-th, .mud-td {
+        color: white !important;
+    }
+
+    .mud-tr:hover {
+        background: rgba(255, 0, 0, 0.08) !important;
+        transition: all 0.2s ease;
+    }
+
+    .bold-all, .bold-all * {
+        font-weight: 700 !important;
+    }
+
+    .auth-actions { display:flex; gap:0.5rem; align-items:center; }
+</style>
+
+<div class="content-overlay-test">
+
+    <div class="bold-all">
+        <MudText Typo="Typo.h5" Align="Align.Center" Class="mb-3">¡PROXIMAMENTE!</MudText>
+        <MudText Typo="Typo.h5" Align="Align.Center" Class="mb-3">SUMATE CON NOSOTROS</MudText>
+
+        <MudTable Class="mud-table" Items="@_items" Dense="true" Hover="true">
+            <HeaderContent>
+                <MudTh><MudText Typo="Typo.subtitle2">EMAIL</MudText></MudTh>
+                <MudTh><MudText Typo="Typo.subtitle2">CONTRASEÑA</MudText></MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>
+                    <MudTextField @bind-Value="Email" Placeholder="tu@ejemplo.com" Variant="Variant.Outlined" Immediate="true" />
+                </MudTd>
+                <MudTd>
+                    <MudTextField @bind-Value="Password" Placeholder="Contraseña" InputType="InputType.Password" Variant="Variant.Outlined" Immediate="true" />
+                </MudTd>
+                <MudTd>
+                    <div class="auth-actions">
+                        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="@Register">Registrarme</MudButton>
+                        <MudButton Color="Color.Primary" Variant="Variant.Outlined" OnClick="@GoToLogin">¿Ya tienes cuenta? Iniciar sesión</MudButton>
+                    </div>
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+
+        <MudText Class="mt-2" Typo="Typo.caption"></MudText>
+    </div>
+</div>
+
+@code {
+    private readonly int[] _items = new[] { 1 };
+
+    private string Email { get; set; } = "";
+    private string Password { get; set; } = "";
+
+    private void GoToLogin()
+    {
+        NavigationManager.NavigateTo("/");
+    }
+
+    private void Register()
+        {
+        NavigationManager.NavigateTo("/");
+    }
+}
+
+<script src="_framework/blazor.server.js"></script>
+<script src="/js/backgroundVideo.js"></script>

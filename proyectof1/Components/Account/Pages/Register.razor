@@ -1,0 +1,186 @@
+﻿@page "/Registro"
+@inject NavigationManager NavigationManager
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject MudBlazor.IDialogService DialogService
+@inject IJSRuntime JS
+
+<div class="video-background-global">
+    <video autoplay muted loop playsinline>
+        <source src="/Video/Intro F1 Edit Corto.mp4" type="video/mp4" />
+    </video>
+</div>
+
+<style>
+    .video-background-global {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        z-index: -1000;
+        pointer-events: none;
+    }
+
+        .video-background-global video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.32);
+        }
+
+    .auth-glass {
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(10px);
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), 0 4px 15px rgba(0,0,0,0.6);
+    }
+
+    .bold-all, .bold-all * {
+        font-weight: 700;
+    }
+
+    .auth-actions {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+    }
+
+
+</style>
+
+<div class="content-overlay-test bold-all">
+    <MudText Typo="Typo.h5" Align="Align.Center" Class="mb-3 f1-glow">
+        SUMATE CON NOSOTROS
+    </MudText>
+
+    @if (!string.IsNullOrEmpty(Mensaje))
+    {
+        <MudAlert Severity="@Severidad" Class="mb-2">@Mensaje</MudAlert>
+    }
+
+    <div class="auth-glass">
+        <MudForm @ref="form">
+
+            <!-- EMAIL -->
+            <MudTextField Label="Email"
+                          @bind-Value="Email"
+                          Required="true"
+                          Variant="Variant.Outlined"
+                          Immediate="true" />
+
+            <!-- CONTRASEÑA -->
+            <MudTextField Label="Contraseña"
+                          @bind-Value="Password"
+                          Required="true"
+                          InputType="InputType.Password"
+                          Variant="Variant.Outlined"
+                          Immediate="true"
+                          Class="mt-3" />
+
+            <!-- FOTO PERFIL -->
+            <MudFileUpload T="IBrowserFile" FilesChanged="OnImageUpload" Class="mt-3">
+                <ActivatorContent>
+                    <MudButton Variant="Variant.Filled" Color="Color.Info">
+                        Subir Foto de Perfil
+                    </MudButton>
+                </ActivatorContent>
+            </MudFileUpload>
+
+            <!-- BOTONES -->
+            <div class="auth-actions mt-4">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="Registro">
+                    Registrarme
+                </MudButton>
+
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Success"
+                           OnClick="@GoToLogin">
+                    Iniciar Sesión
+                </MudButton>
+            </div>
+
+        </MudForm>
+    </div>
+</div>
+
+@code {
+    MudForm form;
+
+    string Email = "";
+    string Password = "";
+    IBrowserFile? FotoPerfil;
+
+    string Mensaje = "";
+    Severity Severidad = Severity.Info;
+
+    private void GoToLogin()
+    {
+        NavigationManager.NavigateTo("/Login");
+    }
+
+    private async Task OnImageUpload(IBrowserFile file)
+    {
+        FotoPerfil = file;
+    }
+
+    private async Task Registro()
+    {
+        await form.Validate();
+        if (!form.IsValid)
+        {
+            Mensaje = "Faltan datos obligatorios.";
+            Severidad = Severity.Error;
+            return;
+        }
+
+        // ¿YA EXISTE EL USUARIO?
+        var existe = await _context.Registros
+            .AnyAsync(x => x.Email == Email);
+
+        if (existe)
+        {
+            Mensaje = "Ya existe una cuenta con ese email.";
+            Severidad = Severity.Error;
+            return;
+        }
+
+        byte[]? fotoBytes = null;
+
+        if (FotoPerfil != null)
+        {
+            using var ms = new MemoryStream();
+            await FotoPerfil.OpenReadStream().CopyToAsync(ms);
+            fotoBytes = ms.ToArray();
+        }
+
+        // CREAR USUARIO
+        var user = new Registro
+        {
+            Email = Email,
+            Password = Password,
+            FotoPerfil = fotoBytes
+        };
+
+        _context.Registros.Add(user);
+        await _context.SaveChangesAsync();
+
+        // GUARDAR SESIÓN
+        await JS.InvokeVoidAsync("localStorage.setItem", "userId", user.Id.ToString());
+        await JS.InvokeVoidAsync("localStorage.setItem", "email", user.Email);
+
+        if (fotoBytes != null)
+        {
+            string base64 = Convert.ToBase64String(fotoBytes);
+            await JS.InvokeVoidAsync("localStorage.setItem", "userPhoto", base64);
+        }
+
+        Mensaje = "Cuenta creada con éxito. ¡Bienvenido!";
+        Severidad = Severity.Success;
+
+        await Task.Delay(800);
+        NavigationManager.NavigateTo("/");
+    }
+}

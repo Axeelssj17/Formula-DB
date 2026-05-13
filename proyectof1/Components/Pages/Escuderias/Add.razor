@@ -1,0 +1,92 @@
+﻿@page "/Escuderias/Agregar"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigationManager
+
+<MudItem xs="12" sm="7">
+    <MudPaper Class="pa-4">
+        <MudForm Model="@model" @ref="form" @bind-IsValid="@success" @bind-Errors="@errors">
+            <MudTextField @bind-Value="model.Nombre" Label="Nombre" Required="true" />
+            <MudTextField @bind-Value="model.Pais" Label="País" Required="true" />
+
+            <!-- Subir Logo -->
+            <MudFileUpload T="IBrowserFile" FilesChanged="UploadFiles" Style="margin-top:30px">
+                <ActivatorContent>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.CloudUpload">
+                        Subir Logo
+                    </MudButton>
+                </ActivatorContent>
+            </MudFileUpload>
+
+            <!-- Botones -->
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit">Guardar</MudButton>
+            <MudButton Variant="Variant.Outlined" OnClick="@(() => _navigationManager.NavigateTo("/"))">Cancelar</MudButton>
+        </MudForm>
+    </MudPaper>
+</MudItem>
+
+@code {
+    bool success;
+    string[] errors = { };
+    MudForm form;
+
+    EscuderiaModel model = new();
+
+
+    public class EscuderiaModel
+    {
+        public string Nombre { get; set; } = null!;
+        public string Pais { get; set; } = null!;
+        public IBrowserFile? Logo { get; set; }
+    }
+
+    public class AutoModel
+    {
+        public string Nombre { get; set; } = null!;
+        public string Motor { get; set; } = null!;
+    }
+
+    // Método para cargar los autos (en este caso no es necesario ya que los valores de los motores están hardcodeados en el formulario)
+    protected override async Task OnInitializedAsync()
+    {
+        // Si no se necesita conectar a la DB para los motores
+        // Motores = await _context.Motores.ToListAsync(); // Ya no lo necesitas porque lo hicimos manualmente.
+    }
+
+    private async Task Submit()
+    {
+        await form.Validate();
+
+        if (form.IsValid)
+        {
+            byte[]? file = null;
+
+            if (model.Logo != null)
+            {
+                file = new byte[model.Logo.Size];
+                await model.Logo.OpenReadStream().ReadAsync(file);
+            }
+
+            // 1️⃣ Crear la escudería primero
+            var escuderia = new Model.Escuderia
+            {
+                Nombre = model.Nombre,
+                Pais = model.Pais,
+                Logo = file
+            };
+
+            _context.Escuderias.Add(escuderia);
+            await _context.SaveChangesAsync(); // Guarda y genera el ID
+
+            await _context.SaveChangesAsync();
+
+            _navigationManager.NavigateTo("/Escuderias/Auto/Agregar");
+        }
+    }
+
+    private void UploadFiles(IBrowserFile file)
+    {
+        model.Logo = file;
+    }
+}
+
+

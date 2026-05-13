@@ -1,0 +1,173 @@
+﻿@page "/"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigationManager
+@using proyectof1.Model
+
+<style>
+    .video-background-test {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      z-index: -1000;
+      pointer-events: none;
+    }
+    .video-background-test video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(0.35);
+      display:block;
+    }
+    .content-overlay-test {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Nuevos estilos para iframe responsivo */
+    .powerbi-container {
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem; /* espacio alrededor, evita padding fijo */
+    }
+
+    /* Wrapper que mantiene la relación de aspecto del embed (541.25 / 1140 ≈ 0.475) */
+    .powerbi-embed {
+      width: 100%;
+      max-width: 1140px; /* ancho máximo original */
+      position: relative;
+      padding-top: 35%; /* altura proporcional al ancho: 0.475 * 100 = 47.5% */
+    }
+
+    .powerbi-embed iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* Alerta de atención al final */
+    .attention-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        max-width: 720px;
+        margin: 1.25rem auto 0 auto;
+        background: linear-gradient(90deg, #fff9c4, #fff59d);
+        color: #222;
+        padding: 1rem 1rem;
+        border-left: 6px solid #ff9800;
+        border-radius: 6px;
+        box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+        font-weight: 600;
+        line-height: 1.25;
+    }
+
+    /* Ajustes opcionales para pantallas muy pequeñas */
+    @@media (max-width: 480px) {
+      .powerbi-container {
+        padding: 1rem;
+      }
+    }
+</style>
+
+<div class="video-background-test">
+    <video autoplay muted loop playsinline>
+        <source src="/Video/Intro Oficial Formula 1.mp4" type="video/mp4" />
+    </video>
+</div>
+
+<div class="content-overlay-test">
+
+    <div class="attention-alert" role="alert" aria-live="assertive">
+        <div class="icon" aria-hidden="true">⚠️</div>
+        <div>
+            <strong>ATENCIÓN:</strong> Esta página no está totalmente completada, por lo que es un prototipo y no está garantizada la seguridad de datos personales del usuario. Gracias por su visita.
+        </div>
+    </div>
+
+    <div class="home-container">
+        <div class="home-content text-center">
+            <h1 class="home-title">FÓRMULADB</h1>
+            <h4 class="home-subtitle">SISTEMA DE GESTIÓN, INFORMACIÓN Y ANÁLISIS DE FÓRMULA 1</h4>
+        </div>
+    </div>
+
+    <!-- IFRAME RESPONSIVO: se reemplazó el padding fijo por un wrapper que mantiene la proporción -->
+    <div class="powerbi-container">
+        <div class="powerbi-embed" aria-label="Gráfico PowerBI - Promedios Campeonato">
+            <iframe 
+                title="Promedios_Campeonato" 
+                src="https://app.powerbi.com/reportEmbed?reportId=b63e5a8f-5087-4c10-ba6b-368a2b73f6be&autoAuth=true&ctid=48d89b4a-47a6-4a88-8492-3773773e4209" 
+                frameborder="0" allowFullScreen="true">
+            </iframe>
+        </div>
+    </div>
+
+     @*POWERBI: ES VIP
+
+     ACTIVAR FUNCION VIP SOLO PARA USUARIOS LOGUEADOS
+         @inject IJSRuntime JS
+@inject NavigationManager Nav
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var userId = await JS.InvokeAsync<string>("localStorage.getItem", "userId");
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            Nav.NavigateTo("/Login");
+            return;
+        }
+    }
+}
+
+     *@
+
+    
+
+</div>
+
+@code {
+    private List<Model.Campeonato> Campeonatos = new();
+    private string mensajeSeleccion = "No seleccionaste ningún campeonato todavía.";
+    private Campeonato? campeonatoSeleccionado = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Carga los campeonatos desde la base
+        Campeonatos = await _context.Campeonatos.ToListAsync();
+        // No se selecciona ningún campeonato por defecto
+        campeonatoSeleccionado = null;
+    }
+
+    private void SeleccionarCampeonato(TipoCategoria categoria, short anio)
+    {
+        // Filtra solo el campeonato F1 - 2025
+        if (categoria == TipoCategoria.F1 && anio == 2025)
+        {
+            campeonatoSeleccionado = Campeonatos
+                .FirstOrDefault(c => c.Categoria == TipoCategoria.F1 && c.AnioCampeonato == 2025);
+
+            mensajeSeleccion = campeonatoSeleccionado != null
+                ? $"Mostrando información del campeonato F1 - 2025"
+                : "No se encontró el campeonato F1 - 2025.";
+        }
+        else
+        {
+            // Si selecciona otro, muestra solo ese campeonato
+            campeonatoSeleccionado = Campeonatos
+                .FirstOrDefault(c => c.Categoria == categoria && c.AnioCampeonato == anio);
+
+            mensajeSeleccion = campeonatoSeleccionado != null
+                ? $"Mostrando información del campeonato {categoria} - {anio}"
+                : "No se encontró el campeonato seleccionado.";
+        }
+        StateHasChanged();
+    }
+}
+

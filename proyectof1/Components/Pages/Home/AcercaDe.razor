@@ -1,0 +1,192 @@
+﻿@page "/Acerca-de"
+
+<style>
+    /* Reutiliza estilos del Home para mantener consistencia */
+    .video-background-test {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        z-index: -1000;
+        pointer-events: none;
+    }
+
+        .video-background-test video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.35);
+            display: block;
+        }
+
+    .content-overlay-test {
+        position: relative;
+        z-index: 1;
+        padding: 2rem 1rem;
+        color: #fff;
+    }
+
+    /* Contenedor principal (ligeramente más claro para que los logos resalten) */
+    .acerca-container {
+        max-width: 1100px;
+        margin: 0 auto;
+        text-align: center;
+        background: rgba(0,0,0,0.20); /* menos oscuro que antes */
+        padding: 2rem;
+        border-radius: 8px;
+    }
+
+    /* Logo principal (arriba) */
+    .site-logo {
+        max-width: 260px;
+        width: 45%;
+        height: auto;
+        margin: 0 auto 1.5rem auto;
+        display: block;
+    }
+
+    /* Logos de aplicaciones (fila) */
+    .apps-logos {
+        display: flex;
+        justify-content: center;
+        gap: 2rem; /* menos gap para mejores proporciones en pantallas pequeñas */
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 1.75rem 0 2.5rem 0;
+        padding: 0.75rem;
+        background: rgba(255,255,255,0.04); /* fondo claro detrás de los logos para mejorar contraste */
+        border-radius: 8px;
+    }
+
+        .apps-logos figure {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 180px; /* ancho fijo para consistencia */
+        }
+
+        .apps-logos img {
+            max-width: 160px;
+            width: 100%;
+            height: auto;
+            background: #fff; /* fondo blanco para logos con transparencia */
+            padding: 10px; /* más padding para que se distingan del fondo */
+            border-radius: 6px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+            filter: saturate(1.6) brightness(1.12) contrast(1.08); /* aumenta visibilidad / color */
+            -webkit-filter: saturate(1.6) brightness(1.12) contrast(1.08);
+            opacity: 1;
+            mix-blend-mode: normal; /* evita que el logo se mezcle con el fondo oscuro */
+            transition: transform .18s ease, filter .18s ease;
+        }
+
+            .apps-logos img:hover {
+                transform: translateY(-6px) scale(1.03);
+                filter: saturate(1.8) brightness(1.18) contrast(1.12);
+            }
+
+    .apps-caption {
+        display: flex;
+        justify-content: center;
+        gap: 2rem;
+        margin-top: 0.5rem;
+        color: #eaeaea;
+        font-size: 0.95rem;
+        flex-wrap: wrap;
+    }
+
+    /* Roles y créditos */
+    .credits {
+        text-align: left;
+        max-width: 720px;
+        margin: 1.5rem auto 0 auto;
+        background: rgba(255,255,255,0.03);
+        padding: 1rem;
+        border-radius: 6px;
+        color: #fff;
+        line-height: 1.6;
+    }
+
+    .credits b { color: #ffdd57; }
+
+    /* Alerta de atención al final */
+    .attention-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        max-width: 720px;
+        margin: 1.25rem auto 0 auto;
+        background: linear-gradient(90deg, #fff9c4, #fff59d);
+        color: #222;
+        padding: 1rem 1rem;
+        border-left: 6px solid #ff9800;
+        border-radius: 6px;
+        box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+        font-weight: 600;
+        line-height: 1.25;
+    }
+
+    @@media (max-width: 680px) {
+      .site-logo { width: 60%; max-width: 220px; }
+      .apps-logos figure { width: 45%; max-width: 140px; }
+      .apps-logos img { padding: 8px; }
+      .acerca-container { padding: 1rem; }
+    }
+</style>
+
+<div class="video-background-test" aria-hidden="true">
+    @* Si no hay vídeo, este div no afecta. Se reutiliza para mantener estilos del Home. *@
+</div>
+
+<div class="content-overlay-test">
+    <div class="acerca-container">
+        <!-- Logo principal arriba -->
+        <img src="/image/Logo.png" alt="F1DB - Logo" class="site-logo" />
+
+        <!-- Título y descripción corta -->
+        <h2>Acerca de FÓRMULADB</h2>
+        <p>Plataforma de gestión, información y análisis centrada en Fórmula 1. </p>
+        <p>A continuación se muestran las aplicaciones y servicios utilizados para construir y hospedar este proyecto.</p>
+
+        <!-- Logos de aplicaciones (al lado del otro) -->
+        <div class="apps-logos" role="group" aria-label="Logos de aplicaciones utilizadas">
+            <figure>
+                <img src="/Image/microsoftblazor.png" alt="Blazor" />
+            </figure>
+            <figure>
+                <img src="/Image/Microsoft-Power-BI.png" alt="Power BI" />
+            </figure>
+            <figure>
+                <img src="/Image/Azure-Logo.png" alt="Azure" />
+            </figure>
+            <figure>
+                <img src="/Image/Server-Management-SQL.png" alt="SQL MS" />
+            </figure>
+        </div>
+
+        <div class="apps-caption" aria-hidden="false">
+            <div>Blazor — Interfaz web y componentes</div>
+            <div>Power BI — Visualización y paneles</div>
+            <div>Azure — Hosting y servicios en la nube</div>
+            <div>SQL Management Server — Organizacion y carga de información</div>
+        </div>
+
+        <!-- Créditos y roles -->
+        <div class="credits" aria-live="polite">
+            <p><b>Idea: </b> Axel Torres Marsula</p>
+            <p><b>Dueño de información: </b> Axel Torres Marsula</p>
+            <p><b>Marketing y Cooperador: </b> Joaquin Galibert</p>
+            <p><b>SubCooperador: </b> Ulises Gutierrez</p>
+        </div>
+        <!-- ALERTA: mensaje solicitado -->
+        <div class="attention-alert" role="alert" aria-live="assertive">
+            <div class="icon" aria-hidden="true">⚠️</div>
+            <div>
+                <strong>ATENCIÓN:</strong> Esta página no está totalmente completada, por lo que es un modelo y no está garantizada la seguridad de datos personales del usuario. Gracias por su visita.
+            </div>
+        </div>
+    </div>
+</div>
+    

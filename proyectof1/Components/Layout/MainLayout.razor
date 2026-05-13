@@ -1,0 +1,131 @@
+﻿@inherits LayoutComponentBase
+@using proyectof1.Components.Shared
+
+<!-- Vídeo global persistente -->
+<BackgroundVideo />
+
+<MudThemeProvider IsDarkMode="true" Theme="MyCustomTheme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<style>
+    .appbar-grid {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .appbar-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .appbar-center {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .appbar-right {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Ajustes responsivos: en pantallas pequeñas volver a columnas */
+    @@media (max-width: 720px) {
+        .appbar-grid {
+            grid-template-columns: auto 1fr;
+        }
+
+        .appbar-right {
+            order: 3;
+        }
+    }
+</style>
+
+<MudLayout>
+    <MudAppBar Elevation="0" Class="appbar-transparent">
+        <div class="appbar-grid">
+            <!-- IZQUIERDA -->
+            <div class="appbar-left">
+                <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@(() => DrawerToggle())" />
+                <MudButton href="/">Volver al menú</MudButton>
+            </div>
+
+            <!-- CENTRO (botones internos centrados) -->
+            <div class="appbar-center">
+                <MudButtonGroup Align="Center" Color="Color.Primary" Variant="Variant.Text">
+                    <MudButton href="/Calendario">Calendario</MudButton>
+                    <MudButton href="/Pilotos">Pilotos</MudButton>
+                    <MudButton href="/Escuderias">Escuderias</MudButton>
+                    <MudButton href="/Clasificacion">Clasificacion</MudButton>
+                    <MudButton href="/Resultados">Resultados</MudButton>
+                    <MudButton href="/Noticias">Noticias</MudButton>
+                </MudButtonGroup>
+            </div>
+
+            <!-- DERECHA (enlaces externos pegados al borde derecho) -->
+            <div class="appbar-right">
+                <MudButton Href="https://f1-dash.com/dashboard" Target="_blank" Variant="Variant.Filled" Color="Color.Info" Disabled="@disabled">
+                    F1DASH.COM
+                </MudButton>
+
+                <MudButton Href="https://www.f1laps.com/" Target="_blank" Variant="Variant.Filled" Disabled="@disabled">
+                    F1LAPS.COM
+                </MudButton>
+
+                <MudButton Href="https://open.spotify.com/playlist/00L6YaFg8TlZC30ktupQGQ?si=43f03a51ae044f19" Target="_blank" Variant="Variant.Filled" IconClass="mud-icon-bi-play-btn-fill" Color="Color.Success" Disabled="@disabled">
+                    Playlist Oficial
+                </MudButton>
+            </div>
+        </div>
+    </MudAppBar>
+
+    <MudDrawer @bind-Open="@_drawerOpen">
+        <NavMenu />
+    </MudDrawer>
+
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.False">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    MudTheme MyCustomTheme = new MudTheme()
+    {
+        PaletteLight = new PaletteLight()
+        {
+            Primary = Colors.Blue.Default,
+            Secondary = Colors.Green.Accent4,
+            AppbarBackground = Colors.Red.Default,
+        },
+        PaletteDark = new PaletteDark()
+        {
+            Primary = Colors.Red.Accent4,
+            Secondary = Colors.Gray.Darken4,
+            AppbarBackground = Colors.Red.Accent4
+        },
+
+        LayoutProperties = new LayoutProperties()
+        {
+            DrawerWidthLeft = "260px",
+            DrawerWidthRight = "300px"
+        }
+    };
+
+    bool disabled = false;
+    bool _drawerOpen = false;
+
+    void DrawerToggle()
+    {
+        _drawerOpen = !_drawerOpen;
+    }
+}

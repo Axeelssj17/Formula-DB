@@ -1,0 +1,97 @@
+﻿@page "/Calendario/Agregar"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigationManager
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h5" Align="Align.Center">Nueva Ronda</MudText>
+
+    <MudForm @ref="form" Model="@model">
+
+        <MudItem xs="12" sm="4">
+            <MudSelect T="TipoCategoria" Label="Categoría" @bind-Value="model.Categoria" Required="true" RequiredError="La categoría es obligatoria">
+                @foreach (TipoCategoria t in Enum.GetValues(typeof(TipoCategoria)))
+                {
+                    <MudSelectItem Value="@(t)">@t.ToString()</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+
+        <MudNumericField T="int" Label="Número de Ronda" @bind-Value="model.NumeroRonda" Required="true" Min="1"/>
+        <MudSelect  Label="Circuito" @bind-Value="model.CircuitoId" Required="true">
+            @foreach (var c in Circuitos)
+            {
+                <MudSelectItem Value="@c.Id">@c.Nombre</MudSelectItem>
+            }
+        </MudSelect>
+
+        <MudNumericField Label="Cantidad de Vueltas" @bind-Value="model.CantVueltas" Required="true" Min="1" />
+
+        <MudTextField T="DateTime?" @bind-Date="model.Fecha" Format="yyyy-MM-dd" Label="Fecha" InputType="InputType.Date" />
+
+        <MudSelect Label="Tipo de Ronda" @bind-Value="model.Tipo" Required="true">
+            @foreach (TipoRonda tipo in Enum.GetValues(typeof(TipoRonda)))
+            {
+                <MudSelectItem Value="@tipo">@tipo</MudSelectItem>
+            }
+        </MudSelect>
+
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit">Guardar</MudButton>
+        <MudButton Variant="Variant.Outlined" OnClick="@(() => _navigationManager.NavigateTo("/"))">Cancelar</MudButton>
+    </MudForm>
+</MudPaper>
+
+@code {
+    private MudForm form;
+    private RondaModel model = new();
+    private CategoriaModel categoriaModel = new();
+    private List <Model.Circuito> Circuitos = new();
+
+    public class RondaModel
+    {
+        public int NumeroRonda { get; set; }
+        public int CantVueltas { get; set; }
+        public int CircuitoId { get; set; }
+        public DateTime Fecha { get; set; }
+        public TipoRonda Tipo { get; set; }
+        public TipoCategoria Categoria { get; set; }
+    }
+
+    public class CategoriaModel
+    {
+        public TipoCategoria Categoria { get; set; }
+    }   
+
+
+    private async Task Submit()
+    {
+        await form.Validate();
+        if (form.IsValid)
+        {
+            var ronda = new Ronda
+            {
+                NumeroRonda = model.NumeroRonda,
+                CantVueltas = model.CantVueltas,
+                CircuitoId = model.CircuitoId,
+                Fecha = model.Fecha,
+                Tipo = model.Tipo,
+                CampeonatoId = 1 // Fórmula 1 2025
+
+            };
+            var campeonato = new Campeonato
+            {
+                Categoria = model.Categoria
+            };
+
+            _context.Rondas.Add(ronda);
+            await _context.SaveChangesAsync();
+            _navigationManager.NavigateTo("/Calendario");
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Circuitos = await _context.Circuitos.ToListAsync();
+    
+
+}
+}

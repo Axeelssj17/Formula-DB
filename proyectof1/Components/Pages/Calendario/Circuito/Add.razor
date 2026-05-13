@@ -1,0 +1,51 @@
+﻿@page "/Calendario/Circuitos/Agregar"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigationManager
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h5" Align="Align.Center">Nuevo Circuito</MudText>
+
+    <MudForm @ref="form" Model="@model">
+        <MudTextField Label="Nombre del Circuito" @bind-Value="model.Nombre" Required="true" />
+        <MudTextField Label="País" @bind-Value="model.Pais" Required="true" />
+
+        <MudSelect Label="Tipo de Circuito" @bind-Value="model.TipoC" Required="true">
+            @foreach (TipoCircuito tipo in Enum.GetValues(typeof(TipoCircuito)))
+            {
+                <MudSelectItem Value="@tipo">@tipo</MudSelectItem>
+            }
+        </MudSelect>
+        
+        <MudButton OnClick="Submit" Color="Color.Primary" Variant="Variant.Filled">Guardar</MudButton>
+        <MudButton Variant="Variant.Outlined" OnClick="@(() => _navigationManager.NavigateTo("/"))">Cancelar</MudButton>
+    </MudForm>
+</MudPaper>
+
+@code {
+    MudForm form;
+    CircuitoModel model = new();
+
+    public class CircuitoModel
+    {
+        public string Nombre { get; set; } = "";
+        public string Pais { get; set; } = "";
+        public TipoCircuito TipoC { get; set; }
+    }
+
+    private async Task Submit()
+    {
+        await form.Validate();
+        if (form.IsValid)
+        {
+            _context.Circuitos.Add(new Circuito
+            {
+                Nombre = model.Nombre,
+                Pais = model.Pais,
+                TipoC = model.TipoC
+            });
+            await _context.SaveChangesAsync();
+            _navigationManager.NavigateTo("/Calendario");
+        }
+    }
+}
+

@@ -1,0 +1,129 @@
+@page "/Escuderias"
+@rendermode InteractiveServer
+@inject proyectof1.Data.ApplicationDbContext _context
+@using proyectof1.Model
+
+<style>
+    .content-overlay-test {
+        position: relative;
+        z-index: 1;
+    }
+
+    .mud-table {
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(8px);
+        border-radius: 10px;
+        color: white;
+    }
+
+    .mud-th, .mud-td {
+        color: white !important;
+    }
+
+    .mud-tr:hover {
+        background: rgba(255, 0, 0, 0.3) !important;
+        transition: all 0.2s ease;
+    }
+
+    .bold-all, .bold-all * {
+        font-weight: 700 !important;
+    }
+
+    /* ==== COLORES DE ESCUDERÍAS F1 - 2025 (solo texto/números) ==== */
+    .team-mclaren { color: #FF6B00; }
+    .team-ferrari { color: #FF1E00; }
+    .team-redbull { color: #001C62; }
+    .team-mercedes { color: #00E0B5; }
+    .team-astonmartin { color: #005F3D; }
+    .team-alpine { color: #FF8AC1; }
+    .team-haas { color: #BEBEBE; }
+    .team-rb { color: #5AA2FF; }
+    .team-williams { color: #2A6FD6; }
+    .team-kick { color: #59DB5D; }
+
+    .badge-team {
+        padding: 0;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        font-size: 0.90rem;
+        font-weight: 700;
+        display: inline-block;
+        margin-left: 6px;
+    }
+</style>
+
+<div class="content-overlay-test bold-all">
+    <MudText Typo="Typo.h3" Align="Align.Center" Class="mb-4 mt-2">ESCUDERIAS</MudText>
+    <MudTable class="mud-table" Items="@Escuderia" Hover="true" Breakpoint="Breakpoint.Sm" Loading="@_loading" LoadingProgressColor="Color.Info">
+        <HeaderContent>
+            <MudTh><MudText Typo="Typo.h5">ESCUDO</MudText></MudTh>
+            <MudTh><MudText Typo="Typo.h5">NOMBRE</MudText></MudTh>
+            <MudTh><MudText Typo="Typo.h5">PAÍS</MudText></MudTh>
+            <MudTh><MudText Typo="Typo.h5">AUTO</MudText></MudTh>
+            <MudTh><MudText Typo="Typo.h5">MOTOR</MudText></MudTh>
+        </HeaderContent>
+
+        <RowTemplate>
+            <MudTd DataLabel="Logo">
+                @if (context.Logo != null && context.Logo.Length > 0)
+                {
+                    var base64 = Convert.ToBase64String(context.Logo);
+                    var imgSrc = $"data:image/png;base64,{base64}";
+                    <img src="@imgSrc" alt="Logo" style="max-width: 100px; max-height: 100px;" />
+                }
+                else
+                {
+                    <span>No logo</span>
+                }
+            </MudTd>
+
+            <MudTd DataLabel="Nombre">
+                <span class="badge-team @GetTeamClass(context.Nombre)">@context.Nombre</span>
+            </MudTd>
+            <MudTd DataLabel="País">@context.Pais</MudTd>
+            <MudTd DataLabel="Auto">@context.Autos.FirstOrDefault()?.Nombre</MudTd>
+            <MudTd DataLabel="Motor">@context.Autos.FirstOrDefault()?.Motor</MudTd>
+        </RowTemplate>
+    </MudTable>
+</div>
+
+@code {
+    private bool _loading;
+    private IEnumerable<Escuderia> Escuderia = new List<Escuderia>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.Run(LoadData);
+    }
+
+    private async Task LoadData()
+    {
+        _loading = true;
+        try
+        {
+            Escuderia = await _context.Escuderias.Include(p => p.Autos).ToListAsync();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string GetTeamClass(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+        var n = name.ToLowerInvariant();
+        if (n.Contains("mclaren")) return "team-mclaren";
+        if (n.Contains("ferrari")) return "team-ferrari";
+        if (n.Contains("red bull") || n.Contains("redbull") || n.Contains("red-bull")) return "team-redbull";
+        if (n.Contains("mercedes")) return "team-mercedes";
+        if (n.Contains("aston")) return "team-astonmartin";
+        if (n.Contains("alpine")) return "team-alpine";
+        if (n.Contains("haas")) return "team-haas";
+        if (n.Contains("racing") || n.Contains("rb") || n.Contains("redbull")) return "team-rb";
+        if (n.Contains("williams")) return "team-williams";
+        if (n.Contains("sauber") || n.Contains("kick")) return "team-kick";
+        return string.Empty;
+    }
+}

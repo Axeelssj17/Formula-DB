@@ -1,0 +1,6 @@
+/* Forzar negrita en toda la aplicación */
+html, body, #app, body * {
+  font-weight: 700 !important;
+}
+
+.bold-all :not(input):not(button):not(svg) { font-weight:700 !important; }

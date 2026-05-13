@@ -1,0 +1,57 @@
+﻿@page "/Escuderias/Auto/Agregar"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigationManager
+
+<MudPaper Class="pa-4">
+    <MudForm Model="@model" @ref="form">
+
+        <MudTextField @bind-Value="model.Arquitectura" Label="Nombre completo" Required="true" />
+        <MudTextField @bind-Value="model.Motor" Label="Motor" Required="true" />
+
+        <MudSelect T="int" Label="Escudería" @bind-Value="model.EscuderiaId" Required="true">
+            @foreach (var e in Escuderias)
+            {
+                <MudSelectItem Value="@e.Id">@e.Nombre</MudSelectItem>
+            }
+        </MudSelect>
+
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit">Guardar</MudButton>
+        <MudButton Variant="Variant.Outlined" OnClick="@(() => _navigationManager.NavigateTo("/"))">Cancelar</MudButton>
+    </MudForm>
+</MudPaper>
+
+@code {
+    MudForm form;
+    AutoModel model = new();
+    List<Model.Escuderia> Escuderias = new();
+
+    public class AutoModel
+    {
+        public string Motor { get; set; } = null!;
+        public string Arquitectura { get; set; } = null!;
+        public int EscuderiaId { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Escuderias = await _context.Escuderias.ToListAsync();
+    }
+
+    private async Task Submit()
+    {
+        await form.Validate();
+        if (form.IsValid)
+        {
+            var auto = new Model.Auto
+            {
+                Motor = model.Motor,
+                Nombre = model.Arquitectura,
+                EscuderiaId = model.EscuderiaId
+            };
+
+            _context.Autos.Add(auto);
+            await _context.SaveChangesAsync();
+            _navigationManager.NavigateTo("/Escuderias");
+        }
+    }
+}

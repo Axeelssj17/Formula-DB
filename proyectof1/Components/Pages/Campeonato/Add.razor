@@ -1,0 +1,64 @@
+﻿@page "/Campeonatos/Agregar"
+@inject proyectof1.Data.ApplicationDbContext _context
+@inject NavigationManager _navigationManager
+@using proyectof1.Model
+
+<MudPaper Class="pa-4">
+    <MudText Typo="Typo.h5" Align="Align.Center" Class="mb-4">Nuevo Campeonato</MudText>
+
+    <MudForm Model="@model" @ref="form" @bind-IsValid="@isValid">
+        <MudGrid>
+            <MudItem xs="12" sm="4">
+                <MudNumericField T="int" Label="Año" @bind-Value="model.AnioCampeonato" Required="true" RequiredError="El año es obligatorio" />
+            </MudItem>
+
+            <MudItem xs="12" sm="4">
+                <MudSelect T="TipoCategoria" Label="Categoría" @bind-Value="model.Categoria" Required="true" RequiredError="La categoría es obligatoria">
+                    @foreach (TipoCategoria t in Enum.GetValues(typeof(TipoCategoria)))
+                    {
+                        <MudSelectItem Value="@(t)">@t.ToString()</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="12" sm="4">
+                <MudNumericField T="int" Label="Cantidad de rondas" @bind-Value="model.CantRondas" Required="true" Min="1" />
+            </MudItem>
+        </MudGrid>
+    </MudForm>
+
+
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Submit">Guardar</MudButton>
+    <MudButton Variant="Variant.Outlined" OnClick="@(() => _navigationManager.NavigateTo("/"))">Cancelar</MudButton>
+</MudPaper>
+
+@code {
+    MudForm form;
+    bool isValid;
+    CampeonatoModel model = new();
+
+    public class CampeonatoModel
+    {
+        public int AnioCampeonato { get; set; } = 1950;
+        public TipoCategoria Categoria { get; set; } = TipoCategoria.F1;
+        public int CantRondas { get; set; } = 1;
+    }
+
+    private async Task Submit()
+    {
+        await form.Validate();
+        if (!isValid) return;
+
+        var ent = new Campeonato
+        {
+            AnioCampeonato = (short)model.AnioCampeonato,
+            Categoria = model.Categoria
+        };
+
+        _context.Campeonatos.Add(ent);
+        await _context.SaveChangesAsync();
+
+        // Si quieres, crear Rondas base según CantRondas lo hacemos cuando me pases Ronda.cs
+        _navigationManager.NavigateTo("/");
+    }
+}
